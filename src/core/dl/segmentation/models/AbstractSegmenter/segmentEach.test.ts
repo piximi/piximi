@@ -23,7 +23,7 @@ describe("segmentEach", () => {
     expect(result.annotations).toEqual([annots("a"), annots("b"), annots("c")]);
   });
 
-  it("continues past a failing item and reports the failure count", async () => {
+  it("keeps results aligned with items when one fails", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const source = new CancelSource();
     const loadCb = vi.fn();
@@ -36,7 +36,8 @@ describe("segmentEach", () => {
       { cancelToken: source.token, loadCb, labelPrefix: "2/2 " },
     );
 
-    expect(result.annotations).toHaveLength(2);
+    // The failed item keeps its slot, so "c" stays paired with index 2.
+    expect(result.annotations).toEqual([annots("a"), [], annots("c")]);
     expect(loadCb).toHaveBeenLastCalledWith(100, "2/2 Error segmenting 1 of 3");
   });
 
