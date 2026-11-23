@@ -58,6 +58,12 @@ export async function segmentEach<T>(
       } catch (e) {
         console.error(e);
         failedImages++;
+        /*
+         * Callers pair `annotations[i]` with `items[i]` by position, so a
+         * failed image still needs an entry — skipping it would shift every
+         * later image's annotations onto its predecessor.
+         */
+        annotations.push([]);
       }
     }
   } catch (err) {
