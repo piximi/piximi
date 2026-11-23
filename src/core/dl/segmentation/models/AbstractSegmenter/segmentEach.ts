@@ -1,0 +1,74 @@
+import { CancelSource, type Token } from "core/dl/cancel";
+
+import type { LoadCB } from "utils/types";
+
+import type {
+  PredictedAnnotationObject,
+  SegmentationResults,
+} from "../../types";
+
+/**
+ * Reports progress within the image currently being segmented. `fraction` is
+ * in [0, 1]; `detail` is appended to the per-image label.
+ */
+export type ItemProgress = (fraction: number, detail?: string) => void;
+
+type SegmentEachOptions = {
+  cancelToken: Token;
+  loadCb: LoadCB;
+  /*
+   * Prepended to every label, e.g. "2/2 " for models that preprocess the whole
+   * batch as stage 1 before segmenting.
+   */
+  labelPrefix?: string;
+};
+
+/**
+ * The per-image loop shared by every segmenter: checks for cancellation before
+ * each image, reports progress, and keeps one image's failure from aborting the
+ * rest of the batch.
+ */
+export async function segmentEach<T>(
+  items: readonly T[],
+  segmentOne: (
+    item: T,
+    idx: number,
+    progress: ItemProgress,
+  ) => Promise<PredictedAnnotationObject[]>,
+  { cancelToken, loadCb, labelPrefix = "" }: SegmentEachOptions,
+): Promise<SegmentationResults> {
+  const n = items.length;
+  const annotations: Array<PredictedAnnotationObject[]> = [];
+  let failedImages = 0;
+
+  try {
+    for (const [idx, item] of items.entries()) {
+      await CancelSource.throwIfSignaled(cancelToken);
+
+      const label = `${labelPrefix}Segmenting image ${idx + 1} of ${n}`;
+      loadCb(Math.round((idx / n) * 100), label);
+      const progress: ItemProgress = (fraction, detail) =>
+        loadCb(
+          Math.round(((idx + fraction) / n) * 100),
+          detail ? `${label} — ${detail}` : label,
+        );
+
+      try {
+        annotations.push(await segmentOne(item, idx, progress));
+      } catch (e) {
+        console.error(e);
+        failedImages++;
+      }
+    }
+  } catch (err) {
+    // Identified by name: Comlink rebuilds errors as plain `Error`s.
+    if ((err as Error).name === "TaskCancelledError")
+      return { cancelled: true, annotations };
+    throw err;
+  }
+
+  if (failedImages > 0)
+    loadCb(100, `${labelPrefix}Error segmenting ${failedImages} of ${n}`);
+
+  return { annotations };
+}

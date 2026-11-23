@@ -1,9 +1,9 @@
 import { Cellpose as CellposeJs, configureOrt } from "cellpose-js";
 
 import { channelsToTensor } from "core/dl/tensor-assembly";
-import { CancelSource, type CancelToken } from "core/dl/cancel";
 
 import { Segmenter } from "../AbstractSegmenter/AbstractSegmenter";
+import { segmentEach } from "../AbstractSegmenter/segmentEach";
 import { predictCellposeSAM } from "./predictCellposeSAM";
 import {
   CELLPOSE_OPTION_SCHEMA,
@@ -17,14 +17,12 @@ import { OUTPUT_MODE } from "../consts";
 import type { SegmentInput } from "cellpose-js";
 import type { GraphModel } from "@tensorflow/tfjs";
 
+import type { CancelToken } from "core/dl/cancel";
 import type { InferenceInput } from "core/dl/types";
 
 import type { LoadCB } from "utils/types";
 
-import type {
-  PredictedAnnotationObject,
-  SegmenterOptionValues,
-} from "../../types";
+import type { SegmenterOptionValues } from "../../types";
 
 // URL prefix (same-origin) where ORT-web's WASM/JSEP sidecar files are served.
 // See scripts/copyOrtWasm.js, which copies them into public/ort/.
@@ -153,43 +151,20 @@ export class CellposeSAM extends Segmenter {
     const segmentOptions = toCellposeSegmentOptions(options);
     const passthrough = isCellposePassthrough(options);
 
-    const annotations: Array<PredictedAnnotationObject[]> = [];
-    let failedImages = 0;
-    try {
-      for await (const [idx, item] of items.entries()) {
-        await CancelSource.throwIfSignaled(cancelToken);
+    const cp = this._cp;
+
+    return segmentEach(
+      items,
+      async (item, _idx, progress) => {
         const input = await this.toSegmentInput(item, passthrough);
-        if (loadCb) {
-          loadCb(
-            Math.round((idx / items.length) * 100),
-            `Segmenting image ${idx + 1} of ${items.length}`,
-          );
-        }
-        try {
-          const annotObj = await predictCellposeSAM(this._cp, input, kindName, {
-            ...segmentOptions,
-            onTileProgress: (done, total) =>
-              loadCb?.(
-                Math.round(((idx + done / total) / items.length) * 100),
-                `Segmenting image ${idx + 1} of ${items.length} — tile ${done}/${total}`,
-              ),
-          });
-          annotations.push(annotObj);
-        } catch (e) {
-          console.error(e);
-          failedImages++;
-        }
-      }
-    } catch (err) {
-      if ((err as Error).name === "TaskCancelledError")
-        return { cancelled: true, annotations };
-      else {
-        throw err as Error;
-      }
-    }
-    if (failedImages > 0)
-      loadCb(100, `2/2 Error segmenting ${failedImages} of ${items.length}`);
-    return { annotations };
+        return predictCellposeSAM(cp, input, kindName, {
+          ...segmentOptions,
+          onTileProgress: (done, total) =>
+            progress(done / total, `tile ${done}/${total}`),
+        });
+      },
+      { cancelToken, loadCb },
+    );
   }
 
   public override dispose() {
