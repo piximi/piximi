@@ -1,8 +1,7 @@
 import { LayersModel } from "@tensorflow/tfjs";
 
-import { CancelSource, TaskCancelledError, type Token } from "core/dl/cancel";
-
 import { Segmenter } from "../AbstractSegmenter/AbstractSegmenter";
+import { segmentEach } from "../AbstractSegmenter/segmentEach";
 import { preprocessGlas } from "./preprocessGlas";
 import { predictGlas } from "./predictGlas";
 import { loadGlas } from "./loadGlas";
@@ -11,12 +10,11 @@ import { OUTPUT_MODE } from "../consts";
 
 import type { GraphModel } from "@tensorflow/tfjs";
 
+import type { Token } from "core/dl/cancel";
+
 import type { LoadCB } from "utils/types";
 
-import type {
-  PredictedAnnotationObject,
-  SegmenterOptionValues,
-} from "../../types";
+import type { SegmenterOptionValues } from "../../types";
 import type { InferenceInput } from "../../../types";
 
 /*
@@ -67,40 +65,16 @@ export class Glas extends Segmenter {
       return { height, width };
     });
     const inferenceDataset = preprocessGlas(items, 1);
-    const annotations: Array<PredictedAnnotationObject[]> = [];
     const infT = await inferenceDataset.toArray();
-    // imTensor disposed in `predictGlas`
     loadCb(100, "1/2 Preprocessing images");
-    let failedImages = 0;
-    try {
-      for await (const [idx, imTensor] of infT.entries()) {
-        await CancelSource.throwIfSignaled(cancelToken);
-        loadCb(
-          Math.round((idx / infT.length) * 100),
-          `2/2 Segmenting image ${idx + 1} of ${infT.length}`,
-        );
-        try {
-          const annObj = await predictGlas(
-            graphModel,
-            imTensor,
-            kindName,
-            inferenceDataDims![idx],
-          );
-          annotations.push(annObj);
-        } catch {
-          failedImages++;
-        }
-      }
-    } catch (err) {
-      if (err instanceof TaskCancelledError)
-        return { cancelled: true, annotations };
-      else throw err as Error;
-    }
 
-    if (failedImages > 0)
-      loadCb(100, `2/2 Error segmenting ${failedImages} of ${infT.length}`);
-
-    return { annotations };
+    // imTensor disposed in `predictGlas`
+    return segmentEach(
+      infT,
+      (imTensor, idx) =>
+        predictGlas(graphModel, imTensor, kindName, inferenceDataDims[idx]),
+      { cancelToken, loadCb, labelPrefix: "2/2 " },
+    );
   }
 
   public override dispose() {
