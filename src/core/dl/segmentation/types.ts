@@ -156,9 +156,18 @@ export type PredictedAnnotationObject = Omit<
   AnnotationObject,
   "imageId" | "planeId" | "shape" | "volumeId"
 > & { kindName: string };
+/** An image the model could not segment; `index` is its position in the batch. */
+export type SegmentationFailure = { index: number; message: string };
+
 export type SegmentationResults = {
   cancelled?: boolean;
+  /*
+   * One entry per input image, in input order. A failed image has an empty
+   * entry and a matching record in `failures`, which tells it apart from an
+   * image that segmented with no objects found.
+   */
   annotations: Array<Array<PredictedAnnotationObject>>;
+  failures?: SegmentationFailure[];
 };
 export interface ISegmenterApi {
   // registry reads

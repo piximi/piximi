@@ -4,6 +4,7 @@ import type { LoadCB } from "utils/types";
 
 import type {
   PredictedAnnotationObject,
+  SegmentationFailure,
   SegmentationResults,
 } from "../../types";
 
@@ -39,7 +40,9 @@ export async function segmentEach<T>(
 ): Promise<SegmentationResults> {
   const n = items.length;
   const annotations: Array<PredictedAnnotationObject[]> = [];
-  let failedImages = 0;
+  const failures: SegmentationFailure[] = [];
+  const withFailures = (results: SegmentationResults): SegmentationResults =>
+    failures.length > 0 ? { ...results, failures } : results;
 
   try {
     for (const [idx, item] of items.entries()) {
@@ -57,7 +60,10 @@ export async function segmentEach<T>(
         annotations.push(await segmentOne(item, idx, progress));
       } catch (e) {
         console.error(e);
-        failedImages++;
+        failures.push({
+          index: idx,
+          message: e instanceof Error ? e.message : String(e),
+        });
         /*
          * Callers pair `annotations[i]` with `items[i]` by position, so a
          * failed image still needs an entry — skipping it would shift every
@@ -69,12 +75,11 @@ export async function segmentEach<T>(
   } catch (err) {
     // Identified by name: Comlink rebuilds errors as plain `Error`s.
     if ((err as Error).name === "TaskCancelledError")
-      return { cancelled: true, annotations };
+      return withFailures({ cancelled: true, annotations });
     throw err;
   }
 
-  if (failedImages > 0)
-    loadCb(100, `${labelPrefix}Error segmenting ${failedImages} of ${n}`);
-
-  return { annotations };
+  // Failures are returned, not reported as progress, so the caller decides
+  // how the task ends.
+  return withFailures({ annotations });
 }

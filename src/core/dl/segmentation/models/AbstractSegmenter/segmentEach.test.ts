@@ -38,7 +38,22 @@ describe("segmentEach", () => {
 
     // The failed item keeps its slot, so "c" stays paired with index 2.
     expect(result.annotations).toEqual([annots("a"), [], annots("c")]);
-    expect(loadCb).toHaveBeenLastCalledWith(100, "2/2 Error segmenting 1 of 3");
+    expect(result.failures).toEqual([{ index: 1, message: "boom" }]);
+    // Failures are returned, not smuggled through the progress label.
+    expect(loadCb).not.toHaveBeenCalledWith(
+      100,
+      expect.stringContaining("Error"),
+    );
+  });
+
+  it("omits failures when every item succeeds", async () => {
+    const source = new CancelSource();
+    const result = await segmentEach(["a"], async (item) => annots(item), {
+      cancelToken: source.token,
+      loadCb: vi.fn(),
+    });
+
+    expect(result).not.toHaveProperty("failures");
   });
 
   it("stops before the next item once cancelled", async () => {
