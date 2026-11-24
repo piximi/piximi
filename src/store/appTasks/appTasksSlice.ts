@@ -3,7 +3,12 @@ import { createSlice } from "@reduxjs/toolkit";
 
 import type { PayloadAction } from "@reduxjs/toolkit";
 
-import type { AppTask, AppTasksState, AppTaskStatus } from "./types";
+import type {
+  AppTask,
+  AppTasksState,
+  AppTaskStatus,
+  TaskDetail,
+} from "./types";
 
 const initialState: AppTasksState = { tasks: {} };
 
@@ -51,12 +56,18 @@ export const appTasksSlice = createSlice({
     },
     taskFailed(
       state,
-      action: PayloadAction<{ id: string; error: string; label?: string }>,
+      action: PayloadAction<{
+        id: string;
+        error: string;
+        label?: string;
+        details?: TaskDetail[];
+      }>,
     ) {
       const task = state.tasks[action.payload.id];
       if (!task) return;
       task.status = "error";
       task.error = action.payload.error;
+      if (action.payload.details?.length) task.details = action.payload.details;
       // Otherwise the last progress label stays, e.g. "Segmenting image 3 of 3".
       if (action.payload.label) task.label = action.payload.label;
       task.completedAt = Date.now();
