@@ -49,11 +49,16 @@ export const appTasksSlice = createSlice({
       else task.label = "Task completed successfuly";
       task.completedAt = Date.now();
     },
-    taskFailed(state, action: PayloadAction<{ id: string; error: string }>) {
+    taskFailed(
+      state,
+      action: PayloadAction<{ id: string; error: string; label?: string }>,
+    ) {
       const task = state.tasks[action.payload.id];
       if (!task) return;
       task.status = "error";
       task.error = action.payload.error;
+      // Otherwise the last progress label stays, e.g. "Segmenting image 3 of 3".
+      if (action.payload.label) task.label = action.payload.label;
       task.completedAt = Date.now();
       // A failure must never go unseen, even if the user hid the task.
       task.dismissed = false;

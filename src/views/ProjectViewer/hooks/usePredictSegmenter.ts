@@ -23,6 +23,7 @@ import { createCachedDecoder, isDuplicate } from "utils/iouUtils";
 import { getStackTraceFromError } from "utils/logUtils";
 import { AlertType } from "utils/enums";
 import { useMeasurementsApi } from "utils/measurements/hooks/useMeasurementsApi";
+import { pluralize } from "utils/stringUtils";
 
 import { selectSelectedImages } from "@ProjectViewer/state/reselectors";
 
@@ -37,6 +38,7 @@ import type {
 } from "core/entities";
 import type {
   PredictedAnnotationObject,
+  SegmentationFailure,
   SegmentationModelDetails,
 } from "core/dl/segmentation/types";
 
@@ -184,6 +186,7 @@ export const usePredictSegmenter = () => {
 
     let predictedAnnotations: PredictedAnnotationObject[][];
     let predictionCancelled: boolean = false;
+    let failures: SegmentationFailure[] = [];
     try {
       const channelIds = channelSelection;
       const inferenceInput = inferenceImages.map((item) =>
@@ -200,6 +203,7 @@ export const usePredictSegmenter = () => {
       if (predictionResult.success) {
         predictedAnnotations = predictionResult.data.annotations;
         predictionCancelled = !!predictionResult.data.cancelled;
+        failures = predictionResult.data.failures ?? [];
         for (let i = 0; i < predictedAnnotations.length; i++) {
           for (let j = 0; j < predictedAnnotations[i].length; j++) {
             const bbox = predictedAnnotations[i][j].boundingBox;
@@ -410,16 +414,32 @@ export const usePredictSegmenter = () => {
 
       return;
     }
+    const addedSummary =
+      skippedCount > 0
+        ? `${addedCount} added, ${skippedCount} skipped as duplicates`
+        : `${addedCount} added`;
+
     if (predictionCancelled)
       dispatch(appTasksSlice.actions.taskCancelled({ id: taskId }));
-    else
+    else if (failures.length > 0) {
+      /*
+       * Any failed image ends the task as an error: a success toast closes
+       * itself after a few seconds, and the failure must not go unseen. The
+       * annotations from the images that did segment are kept.
+       */
+      const segmented = inferenceImages.length - failures.length;
+      dispatch(
+        appTasksSlice.actions.taskFailed({
+          id: taskId,
+          label: `${segmented} of ${inferenceImages.length} images segmented: ${addedSummary}`,
+          error: `${failures.length} ${pluralize("image", failures.length)} failed to segment`,
+        }),
+      );
+    } else
       dispatch(
         appTasksSlice.actions.taskCompleted({
           id: taskId,
-          label:
-            skippedCount > 0
-              ? `Segmentation finished: ${addedCount} added, ${skippedCount} skipped as duplicates`
-              : `Segmentation finished: ${addedCount} added`,
+          label: `Segmentation finished: ${addedSummary}`,
         }),
       );
     setModelStatus("idle");
