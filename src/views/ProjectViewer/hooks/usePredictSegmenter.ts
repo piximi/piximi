@@ -416,8 +416,8 @@ export const usePredictSegmenter = () => {
     }
     const addedSummary =
       skippedCount > 0
-        ? `${addedCount} added, ${skippedCount} skipped as duplicates`
-        : `${addedCount} added`;
+        ? `${addedCount} ${pluralize("annotation", addedCount)} added, ${skippedCount} skipped as duplicates`
+        : `${addedCount} ${pluralize("annotation", addedCount)} added`;
 
     if (predictionCancelled)
       dispatch(appTasksSlice.actions.taskCancelled({ id: taskId }));
@@ -433,6 +433,10 @@ export const usePredictSegmenter = () => {
           id: taskId,
           label: `${segmented} of ${inferenceImages.length} images segmented: ${addedSummary}`,
           error: `${failures.length} ${pluralize("image", failures.length)} failed to segment`,
+          details: failures.map(({ index, message }) => ({
+            subject: inferenceImages[index]?.name ?? `Image ${index + 1}`,
+            message,
+          })),
         }),
       );
     } else

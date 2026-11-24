@@ -17,6 +17,12 @@ export type AppTaskStatus =
   | "error"
   | "cancelled";
 
+/**
+ * One item a task could not process, e.g. an image that failed to segment.
+ * `subject` names the item; `message` says why.
+ */
+export type TaskDetail = { subject: string; message: string };
+
 export interface AppTask {
   id: string; // random id
   type: AppTaskType;
@@ -25,6 +31,11 @@ export interface AppTask {
   label: string; // Human-readable: "Uploading project.zip"
   entityId?: string; // e.g. projectId, imageId — for filtering
   error?: string;
+  /*
+   * Per-item reasons behind `error`, shown in the task details dialog. Plain
+   * data, so it can live in the store and survive minimising the toast.
+   */
+  details?: TaskDetail[];
   startedAt: number;
   completedAt?: number;
   cancellable?: boolean;
