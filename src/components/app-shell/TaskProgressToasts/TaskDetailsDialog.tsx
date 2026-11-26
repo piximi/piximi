@@ -84,14 +84,29 @@ export const TaskDetailsDialog = ({
           {task.label}
         </Typography>
         <Stack spacing={2}>
-          {groups.map(({ message, subjects }) => (
-            <Box key={message}>
+          {groups.map(({ message, technical, subjects }) => (
+            // One message can head several groups (different technical text).
+            <Box key={`${message}\u0000${technical ?? ""}`}>
               <Typography
                 variant="body2"
                 sx={{ fontWeight: 500, whiteSpace: "pre-wrap" }}
               >
                 {message}
               </Typography>
+              {technical && (
+                <Typography
+                  variant="caption"
+                  component="p"
+                  sx={{
+                    mt: 0.25,
+                    fontFamily: "monospace",
+                    color: "text.secondary",
+                    overflowWrap: "anywhere",
+                  }}
+                >
+                  {technical}
+                </Typography>
+              )}
               <Box
                 component="ul"
                 sx={{ m: 0, mt: 0.5, pl: 3, color: "text.secondary" }}

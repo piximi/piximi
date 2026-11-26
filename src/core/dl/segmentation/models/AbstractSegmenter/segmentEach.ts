@@ -1,5 +1,7 @@
 import { CancelSource, type Token } from "core/dl/cancel";
 
+import { describeSegmentationError } from "../../describeError";
+
 import type { LoadCB } from "utils/types";
 
 import type {
@@ -60,10 +62,13 @@ export async function segmentEach<T>(
         annotations.push(await segmentOne(item, idx, progress));
       } catch (e) {
         console.error(e);
-        failures.push({
-          index: idx,
-          message: e instanceof Error ? e.message : String(e),
-        });
+        const raw = e instanceof Error ? e.message : String(e);
+        const friendly = describeSegmentationError(raw);
+        failures.push(
+          friendly
+            ? { index: idx, message: friendly, technical: raw }
+            : { index: idx, message: raw },
+        );
         /*
          * Callers pair `annotations[i]` with `items[i]` by position, so a
          * failed image still needs an entry — skipping it would shift every

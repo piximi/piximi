@@ -11,28 +11,46 @@ export const taskTypeDisplayLookup: Record<AppTaskType, string> = {
   measurement: "Computing Measurements",
 };
 
-export type TaskDetailGroup = { message: string; subjects: string[] };
+export type TaskDetailGroup = {
+  message: string;
+  technical?: string;
+  subjects: string[];
+};
 
 /**
- * Groups details that share a message, most common message first, so a batch
- * that failed for one reason reads as one reason rather than a repeated list.
- * Groups of equal size keep the order their message first appeared in.
+ * Groups details that share a reason, most common first, so a batch that
+ * failed for one reason reads as one reason rather than a repeated list.
+ * Groups of equal size keep the order their reason first appeared in.
+ *
+ * A reason is the message *and* its technical text: two different raw errors
+ * can translate to the same sentence, and merging them would hide one.
  */
 export const groupTaskDetails = (details: TaskDetail[]): TaskDetailGroup[] => {
-  const groups = new Map<string, string[]>();
-  for (const { subject, message } of details) {
-    const subjects = groups.get(message);
-    if (subjects) subjects.push(subject);
-    else groups.set(message, [subject]);
+  const groups = new Map<string, TaskDetailGroup>();
+  for (const { subject, message, technical } of details) {
+    // NUL can't appear in either string, so the key can't collide.
+    const key = `${message}\u0000${technical ?? ""}`;
+    const group = groups.get(key);
+    if (group) group.subjects.push(subject);
+    else
+      groups.set(key, {
+        message,
+        ...(technical ? { technical } : {}),
+        subjects: [subject],
+      });
   }
   // Array.prototype.sort is stable, so ties keep insertion order.
-  return [...groups.entries()]
-    .map(([message, subjects]) => ({ message, subjects }))
-    .sort((a, b) => b.subjects.length - a.subjects.length);
+  return [...groups.values()].sort(
+    (a, b) => b.subjects.length - a.subjects.length,
+  );
 };
 
 /** Plain-text form of the grouped details, for copying into a bug report. */
 export const formatTaskDetails = (groups: TaskDetailGroup[]): string =>
   groups
-    .map(({ message, subjects }) => `${message}\n  ${subjects.join("\n  ")}`)
+    .map(({ message, technical, subjects }) =>
+      [message, ...(technical ? [`(${technical})`] : []), ...subjects].join(
+        "\n  ",
+      ),
+    )
     .join("\n\n");
