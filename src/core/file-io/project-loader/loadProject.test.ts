@@ -57,4 +57,14 @@ describe("loadProject", () => {
 
     expect(project.data.images.ids).toEqual(["image-1", "image-2"]);
   });
+
+  it("rejects a single file that is neither an archive nor in a folder", async () => {
+    await expect(
+      loadProject(
+        { files: [file("notes.json", "application/json")] },
+        { cancelled: false },
+        () => {},
+      ),
+    ).rejects.toThrow("This isn't a Piximi project.");
+  });
 });
