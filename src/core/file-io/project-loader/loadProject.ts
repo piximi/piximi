@@ -361,6 +361,13 @@ async function createStoreFromZip(
 async function createStoreFromFileList(
   files: File[],
 ): Promise<{ store: CustomStore; modelFiles: ExtractedModelFileMap }> {
+  // Only a folder picker sets `webkitRelativePath`. Without it every store key
+  // misses, and zarr fails later with an unhelpful "Not found" error.
+  if (files.length === 0 || files.some((file) => !file.webkitRelativePath)) {
+    throw new Error(
+      "This isn't a Piximi project. Open a .piximi or .zip project file, or a .zarr project folder.",
+    );
+  }
   const rootName = files[0].webkitRelativePath.split("/")[0];
 
   /*
