@@ -433,9 +433,10 @@ export const usePredictSegmenter = () => {
           id: taskId,
           label: `${segmented} of ${inferenceImages.length} images segmented: ${addedSummary}`,
           error: `${failures.length} ${pluralize("image", failures.length)} failed to segment`,
-          details: failures.map(({ index, message }) => ({
+          details: failures.map(({ index, message, technical }) => ({
             subject: inferenceImages[index]?.name ?? `Image ${index + 1}`,
             message,
+            technical,
           })),
         }),
       );

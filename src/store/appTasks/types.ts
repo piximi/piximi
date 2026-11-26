@@ -19,9 +19,14 @@ export type AppTaskStatus =
 
 /**
  * One item a task could not process, e.g. an image that failed to segment.
- * `subject` names the item; `message` says why.
+ * `subject` names the item; `message` says why, and `technical` holds the
+ * original error when `message` is a plain-language translation of it.
  */
-export type TaskDetail = { subject: string; message: string };
+export type TaskDetail = {
+  subject: string;
+  message: string;
+  technical?: string;
+};
 
 export interface AppTask {
   id: string; // random id

@@ -156,8 +156,16 @@ export type PredictedAnnotationObject = Omit<
   AnnotationObject,
   "imageId" | "planeId" | "shape" | "volumeId"
 > & { kindName: string };
-/** An image the model could not segment; `index` is its position in the batch. */
-export type SegmentationFailure = { index: number; message: string };
+/**
+ * An image the model could not segment; `index` is its position in the batch.
+ * When the raw error was translated, `message` is the plain-language version
+ * and `technical` the original.
+ */
+export type SegmentationFailure = {
+  index: number;
+  message: string;
+  technical?: string;
+};
 
 export type SegmentationResults = {
   cancelled?: boolean;
