@@ -144,7 +144,7 @@ export const WelcomeScreen = () => {
               ref={fileInputRef}
               type="file"
               hidden
-              accept=".piximi, application/zip"
+              accept=".piximi,.zip,application/zip,application/x-zip-compressed"
               onChange={handleOpenProject}
               data-testid="upload-project-file"
             />
