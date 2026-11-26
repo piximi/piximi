@@ -159,14 +159,28 @@ async function detectVersion(
   }
   return { projectVersion, versionRange };
 }
+const ARCHIVE_EXTENSIONS = [".piximi", ".zip"];
+/*
+ * Browsers fill `File.type` from the OS, not from the bytes: Windows commonly
+ * reports `.zip` as `application/x-zip-compressed`, and the type can be empty
+ * altogether. The extension is the reliable signal; the MIME types are kept so
+ * a renamed archive with a correct type still opens.
+ */
+const ARCHIVE_MIME_TYPES = ["application/zip", "application/x-zip-compressed"];
+
+/** Whether a single picked file should be opened as a zipped project. */
+export const isProjectArchive = (file: File): boolean => {
+  const name = file.name.toLowerCase();
+  return (
+    ARCHIVE_EXTENSIONS.some((ext) => name.endsWith(ext)) ||
+    ARCHIVE_MIME_TYPES.includes(file.type)
+  );
+};
+
 async function openStore(
   files: File[],
 ): Promise<{ store: CustomStore; modelFiles: ExtractedModelFileMap }> {
-  const f = files[0];
-  if (
-    files.length === 1 &&
-    (f.type === "application/zip" || f.name.toLowerCase().endsWith(".piximi"))
-  ) {
+  if (files.length === 1 && isProjectArchive(files[0])) {
     return createStoreFromZip(files[0]);
   }
   return createStoreFromFileList(files);
