@@ -158,7 +158,7 @@ export const OpenProjectMenuItem = ({ onClose }: OpenProjectMenuItemProps) => {
       />
       <input
         ref={zipInputRef}
-        accept=".piximi, application/zip"
+        accept=".piximi,.zip,application/zip,application/x-zip-compressed"
         hidden
         id="open-project-zip"
         onChange={handleInputChange}
