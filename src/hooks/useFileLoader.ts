@@ -16,6 +16,8 @@ import { selectAllChannelMetas, selectExperiment } from "store/data/selectors";
 import { dataSlice } from "store/data";
 import { appTasksSlice } from "store/appTasks/appTasksSlice";
 
+import { pluralize } from "utils/stringUtils";
+
 import type { ImageSeries } from "core/entities";
 import type {
   TiffAnalysisResult,
@@ -204,7 +206,26 @@ export function useFileLoader(): UseFileLoaderReturn {
         );
         if (metaUpdates.length > 0)
           dispatch(dataSlice.actions.batchUpdateChannelMeta(metaUpdates));
-        dispatch(appTasksSlice.actions.taskCompleted({ id: taskId }));
+
+        const failures = result.failures ?? [];
+        if (failures.length > 0) {
+          // As with segmentation, a partial failure ends the task as an error
+          // so it can't auto-dismiss unseen; the loaded images are kept.
+          const loaded = files.length - failures.length;
+          dispatch(
+            appTasksSlice.actions.taskFailed({
+              id: taskId,
+              label: `${loaded} of ${files.length} files loaded`,
+              error: `${failures.length} ${pluralize("file", failures.length)} failed to load`,
+              details: failures.map(({ fileName, message }) => ({
+                subject: fileName,
+                message,
+              })),
+            }),
+          );
+        } else {
+          dispatch(appTasksSlice.actions.taskCompleted({ id: taskId }));
+        }
 
         return;
       } catch (err) {

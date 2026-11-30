@@ -155,9 +155,19 @@ export class FileLoader implements IFileLoader {
       });
       this.updateProgress({ stage: "idle" });
 
+      // Files that failed while others loaded. Without these the upload
+      // would read as a full success with the failed files silently missing.
+      const failures = [...this.progress.errors.values()]
+        .flat()
+        .map(({ source, error }) => ({
+          fileName: source,
+          message: error.message,
+        }));
+
       return {
         success: true,
         cancelled: false,
+        ...(failures.length > 0 && { failures }),
         data: [
           {
             fileName: files[0].name,
