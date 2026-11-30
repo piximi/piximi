@@ -9,9 +9,8 @@ import { overallProgress } from "../progress";
 
 import type { GeoTIFFImage } from "geotiff";
 
-import type { TaskError } from "utils/types";
-
 import type {
+  FileLoadWarning,
   OMEDims,
   AnalyzeTiffOutput,
   IFileReader,
@@ -150,7 +149,10 @@ export async function prepareTiffConfigs(
   updateProgress: (args: { overallProgress: number }) => void,
   handleTiffDialog?: TiffDialogCallback,
 ): Promise<TiffPrepResult | null> {
-  const { analyses, buffers } = await analyzeTiffs(files, updateProgress);
+  const { analyses, buffers, warnings } = await analyzeTiffs(
+    files,
+    updateProgress,
+  );
 
   // Index analyses by filename for quick lookup below
   const analysisByName = new Map(analyses.map((a) => [a.fileName, a]));
@@ -188,7 +190,7 @@ export async function prepareTiffConfigs(
     });
   }
 
-  return { configs, buffers };
+  return { configs, buffers, warnings };
 }
 /**
  * Analyze files without processing them
@@ -204,12 +206,12 @@ async function analyzeTiffs(
 ): Promise<{
   analyses: TiffAnalysisResult[];
   buffers: Map<string, ArrayBuffer>;
-  errors: Array<TaskError>;
+  warnings: FileLoadWarning[];
 }> {
   // Phase 1: Return basic analysis
   const results: TiffAnalysisResult[] = [];
   const buffers = new Map<string, ArrayBuffer>();
-  const errors: Array<TaskError> = [];
+  const warnings: FileLoadWarning[] = [];
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
 
@@ -220,12 +222,17 @@ async function analyzeTiffs(
       const tiffResult = await analyzeTiff(fileData);
 
       results.push({ fileName: file.name, ...tiffResult });
-    } catch {
-      //if analysis fails, treat as regular image
-      errors.push({
-        source: file.name,
-        error: new Error("Could not parse metadata, treating as regular image"),
-        recoverable: true,
+    } catch (err) {
+      /*
+       * The file still loads (image-js decodes it in the worker), but with no
+       * analysis it gets the default 1×1×1 layout and skips the dialog, so
+       * only its first plane is kept. The user needs to know.
+       */
+      warnings.push({
+        fileName: file.name,
+        message:
+          "Couldn't read this TIFF's metadata, so it was imported as a single plane. Any other channels, slices or frames were left out.",
+        technical: parseError(err).message,
       });
     }
 
@@ -235,7 +242,7 @@ async function analyzeTiffs(
     });
   }
 
-  return { analyses: results, buffers, errors };
+  return { analyses: results, buffers, warnings };
 }
 
 /**

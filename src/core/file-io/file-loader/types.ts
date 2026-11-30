@@ -196,9 +196,21 @@ export type FileInterpretationResult = {
 export type TiffAnalysisResult = AnalyzeTiffOutput & {
   fileName: string;
 };
+/**
+ * A file that will load, but not as the user may expect. `technical` keeps
+ * the underlying error.
+ */
+export type FileLoadWarning = {
+  fileName: string;
+  message: string;
+  technical?: string;
+};
+
 export type TiffPrepResult = {
   configs: Map<string, TiffImportConfig>;
   buffers: Map<string, ArrayBuffer>;
+  /** TIFFs whose metadata couldn't be read, so they got a guessed layout. */
+  warnings: FileLoadWarning[];
 };
 // ============================================================
 // File Analysis Results
