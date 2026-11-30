@@ -20,12 +20,19 @@ import type {
 // The worker is mocked at the Comlink boundary. `mockLoadImage` is the stand-in
 // for the worker's `loadImage`; every `Comlink.wrap()` call returns an object
 // that delegates to it, so tests control the worker's output/behaviour directly.
-const { mockLoadImage } = vi.hoisted(() => ({ mockLoadImage: vi.fn() }));
+const { mockLoadImage, mockTransfer } = vi.hoisted(() => ({
+  mockLoadImage: vi.fn(),
+  // Records the transfer list; returns the value as Comlink.transfer does.
+  mockTransfer: vi.fn(
+    (value: unknown, _transferables: Transferable[]) => value,
+  ),
+}));
 
 vi.mock("comlink", () => ({
   wrap: () => ({ loadImage: mockLoadImage }),
   // FileLoader wraps the progress callback in Comlink.proxy(...) — pass it through.
   proxy: (fn: unknown) => fn,
+  transfer: mockTransfer,
 }));
 
 // FileLoader constructs `new Worker(new URL(...), { type: "module" })`; the mock
@@ -353,6 +360,28 @@ describe("FileLoader", () => {
       const [payload] = mockLoadImage.mock.calls[0];
       expect(payload.fileData).toBe(cached);
       expect(payload.dimConfig).toEqual(dimConfig);
+    });
+
+    it("transfers each file's buffer to its worker instead of copying it", async () => {
+      const file = makeFile("scan.tif", MIME.TIFF);
+      const cached = new Uint8Array([9, 9, 9]).buffer;
+      const cachedBuffers = new Map([[file.name, cached]]);
+      mockTransfer.mockClear();
+
+      service = new FileLoader(
+        makeInterpretation([file], MIME.TIFF),
+        new Map(),
+        cachedBuffers,
+      );
+
+      await service.uploadFiles(makeFileList(file));
+
+      expect(mockTransfer).toHaveBeenCalledTimes(1);
+      const [payload, transferables] = mockTransfer.mock.calls[0];
+      expect(payload).toBe(mockLoadImage.mock.calls[0][0]);
+      expect(transferables).toEqual([cached]);
+      // The detached buffer must not stay reachable from the cache.
+      expect(cachedBuffers.has(file.name)).toBe(false);
     });
   });
 });
