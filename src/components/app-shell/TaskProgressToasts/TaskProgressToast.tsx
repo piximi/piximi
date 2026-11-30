@@ -46,6 +46,10 @@ const getToastColors = (theme: Theme, status: AppTask["status"]) => {
       return {
         borderColor: theme.palette.Alert.successFilledBg,
       };
+    case "warning":
+      return {
+        borderColor: theme.palette.Alert.warningFilledBg,
+      };
     case "cancelled":
       return {
         borderColor: theme.palette.Alert.warningColor,
@@ -128,50 +132,48 @@ export const TaskProgressToast = ({ task }: { task: AppTask }) => {
         </Typography>
       </Box>
 
-      {task.status === "error" && task.error ? (
+      {task.status === "error" && task.error && (
+        <ErrorText error={task.error} />
+      )}
+      {/* Errors and warnings both carry their per-item reasons in `details`. */}
+      {!isActive && task.details?.length ? (
         <>
-          <ErrorText error={task.error} />
-          {task.details?.length ? (
+          <Divider sx={{ mt: 1 }} />
+          <Button
+            variant="text"
+            onClick={() => setDetailsOpen(true)}
+            sx={{
+              fontSize: "0.75rem",
+              p: 0,
+              minWidth: 0,
+            }}
+          >
+            Show details
+          </Button>
+          <TaskDetailsDialog
+            task={task}
+            open={detailsOpen}
+            onClose={() => setDetailsOpen(false)}
+          />
+        </>
+      ) : null}
+      {isActive && (
+        <>
+          {progressBar}
+          {task.cancellable && (
             <>
-              <Divider sx={{ mt: 1 }} />
+              <Divider sx={{ mt: 1.5 }} />
               <Button
                 variant="text"
-                onClick={() => setDetailsOpen(true)}
-                sx={{
-                  fontSize: "0.75rem",
-                  p: 0,
-                  minWidth: 0,
-                }}
+                color="error"
+                sx={{ fontSize: "0.75rem", p: 0, minWidth: 0 }}
+                onClick={() => taskCancelRegistry.cancel(task.id)}
               >
-                Show details
+                Stop
               </Button>
-              <TaskDetailsDialog
-                task={task}
-                open={detailsOpen}
-                onClose={() => setDetailsOpen(false)}
-              />
             </>
-          ) : null}
+          )}
         </>
-      ) : (
-        isActive && (
-          <>
-            {progressBar}
-            {task.cancellable && (
-              <>
-                <Divider sx={{ mt: 1.5 }} />
-                <Button
-                  variant="text"
-                  color="error"
-                  sx={{ fontSize: "0.75rem", p: 0, minWidth: 0 }}
-                  onClick={() => taskCancelRegistry.cancel(task.id)}
-                >
-                  Stop
-                </Button>
-              </>
-            )}
-          </>
-        )
       )}
     </Paper>
   );
