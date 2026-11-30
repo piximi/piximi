@@ -160,8 +160,17 @@ export type ReaderResult =
       };
     };
 
+/** A file left out of an otherwise successful upload, and why. */
+export type FileLoadFailure = { fileName: string; message: string };
+
 export type FileUploadResult =
-  | { success: true; cancelled: false; data: FileResult[] }
+  | {
+      success: true;
+      cancelled: false;
+      data: FileResult[];
+      /** Present only when some files failed while others loaded. */
+      failures?: FileLoadFailure[];
+    }
   | { success: false; cancelled: true }
   | { success: false; cancelled: false; error: Error };
 

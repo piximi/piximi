@@ -261,6 +261,37 @@ describe("FileLoader", () => {
       expect(service.getStatus()).toBe("error");
     });
 
+    it("reports the files that failed when others loaded", async () => {
+      mockLoadImage.mockReset();
+      mockLoadImage
+        .mockResolvedValueOnce(makeOutput({ id: "image-a" }))
+        .mockRejectedValueOnce(new Error("decode failed"));
+
+      const fileA = makeFile("a.png");
+      const fileB = makeFile("b.png");
+      service = new FileLoader(makeInterpretation([fileA, fileB]));
+
+      const result = await service.uploadFiles(makeFileList(fileA, fileB));
+
+      if (!result.success) throw new Error("expected success");
+      expect(result.data[0].images.map((image) => image.id)).toEqual([
+        "image-a",
+      ]);
+      expect(result.failures).toEqual([
+        { fileName: "b.png", message: "decode failed" },
+      ]);
+    });
+
+    it("omits failures when every file loads", async () => {
+      const file = makeFile();
+      service = new FileLoader(makeInterpretation([file]));
+
+      const result = await service.uploadFiles(makeFileList(file));
+
+      if (!result.success) throw new Error("expected success");
+      expect(result).not.toHaveProperty("failures");
+    });
+
     it("fails when images across files have different channel counts", async () => {
       mockLoadImage.mockReset();
       mockLoadImage
