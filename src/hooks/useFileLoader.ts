@@ -20,6 +20,7 @@ import { pluralize } from "utils/stringUtils";
 
 import type { ImageSeries } from "core/entities";
 import type {
+  FileLoadWarning,
   TiffAnalysisResult,
   TiffDialogCallbackResult,
   TiffImportConfig,
@@ -100,6 +101,7 @@ export function useFileLoader(): UseFileLoaderReturn {
         // TIFF-specific pre-analysis (the only format that needs a dialog)
         let tiffConfigs: Map<string, TiffImportConfig> | undefined;
         let cachedBuffers: Map<string, ArrayBuffer> | undefined;
+        let tiffWarnings: FileLoadWarning[] = [];
         if (interpretationResults.imageType === FILE.TIFF) {
           const tiffPrep = await prepareTiffConfigs(
             files,
@@ -127,6 +129,7 @@ export function useFileLoader(): UseFileLoaderReturn {
           }
           tiffConfigs = tiffPrep.configs;
           cachedBuffers = tiffPrep.buffers;
+          tiffWarnings = tiffPrep.warnings;
         }
         const fileLoader = new FileLoader(
           interpretationResults,
@@ -208,6 +211,16 @@ export function useFileLoader(): UseFileLoaderReturn {
           dispatch(dataSlice.actions.batchUpdateChannelMeta(metaUpdates));
 
         const failures = result.failures ?? [];
+        // A file that also failed to load is reported as a failure only.
+        const failed = new Set(failures.map(({ fileName }) => fileName));
+        const warnings = tiffWarnings
+          .filter(({ fileName }) => !failed.has(fileName))
+          .map(({ fileName, message, technical }) => ({
+            subject: fileName,
+            message,
+            technical,
+          }));
+
         if (failures.length > 0) {
           // As with segmentation, a partial failure ends the task as an error
           // so it can't auto-dismiss unseen; the loaded images are kept.
@@ -217,14 +230,25 @@ export function useFileLoader(): UseFileLoaderReturn {
               id: taskId,
               label: `${loaded} of ${files.length} files loaded`,
               error: `${failures.length} ${pluralize("file", failures.length)} failed to load`,
-              details: failures.map(({ fileName, message }) => ({
-                subject: fileName,
-                message,
-              })),
+              details: [
+                ...failures.map(({ fileName, message }) => ({
+                  subject: fileName,
+                  message,
+                })),
+                ...warnings,
+              ],
             }),
           );
         } else {
-          dispatch(appTasksSlice.actions.taskCompleted({ id: taskId }));
+          dispatch(
+            appTasksSlice.actions.taskCompleted({
+              id: taskId,
+              ...(warnings.length > 0 && {
+                label: `${warnings.length} ${pluralize("TIFF", warnings.length)} imported as a single plane`,
+                details: warnings,
+              }),
+            }),
+          );
         }
 
         return;
