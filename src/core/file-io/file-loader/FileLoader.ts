@@ -218,6 +218,10 @@ export class FileLoader implements IFileLoader {
       try {
         const fileData =
           cachedBuffers?.get(file.name) ?? (await file.arrayBuffer());
+        // The buffer is transferred below, which detaches it here. Drop the
+        // cache entry so nothing can reach the empty husk; a second file with
+        // the same name then reads its own bytes instead.
+        cachedBuffers?.delete(file.name);
         const worker = new Worker(
           new URL("./worker/loadImageWorker.ts", import.meta.url),
           { type: "module" },
@@ -227,12 +231,17 @@ export class FileLoader implements IFileLoader {
         const abortController = this.abortController;
         const promise = proxy
           .loadImage(
-            {
-              fileData,
-              fileName: file.name,
-              mimeType: fileAnalyses[file.name].mimeType,
-              dimConfig: tiffConfigs?.get(file.name),
-            },
+            // Move the buffer rather than structured-clone it: a copy would
+            // hold each file in memory twice (2 GB for a 1 GB image).
+            Comlink.transfer(
+              {
+                fileData,
+                fileName: file.name,
+                mimeType: fileAnalyses[file.name].mimeType,
+                dimConfig: tiffConfigs?.get(file.name),
+              },
+              [fileData],
+            ),
             {
               get cancelled() {
                 return abortController?.signal.aborted ?? false;
