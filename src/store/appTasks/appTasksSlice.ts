@@ -41,18 +41,33 @@ export const appTasksSlice = createSlice({
       if (action.payload.label) task.label = action.payload.label;
     },
 
+    /**
+     * Passing non-empty `details` finishes the task with warnings: the work
+     * succeeded, but some items need a look.
+     */
     taskCompleted(
       state,
-      action: PayloadAction<{ id: string; label?: string }>,
+      action: PayloadAction<{
+        id: string;
+        label?: string;
+        details?: TaskDetail[];
+      }>,
     ) {
-      const { id, label } = action.payload;
+      const { id, label, details } = action.payload;
       const task = state.tasks[id];
       if (!task) return;
-      task.status = "success";
       task.progress = 100;
       if (label) task.label = label;
       else task.label = "Task completed successfuly";
       task.completedAt = Date.now();
+      if (details?.length) {
+        task.status = "warning";
+        task.details = details;
+        // Like a failure, a warning must not go unseen if the task was hidden.
+        task.dismissed = false;
+      } else {
+        task.status = "success";
+      }
     },
     taskFailed(
       state,
