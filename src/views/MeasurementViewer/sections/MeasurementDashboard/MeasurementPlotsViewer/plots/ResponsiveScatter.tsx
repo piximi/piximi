@@ -93,7 +93,7 @@ export const ResponsiveScatter = ({
           xAxis === "timepoint" ? thing.timepoint : thing.measurements[xAxis];
         const yData = thing.measurements[yAxis];
 
-        if (xData && yData) {
+        if (xData !== undefined && yData !== undefined) {
           const groupName = color ? thing[color] : "measurements";
           if (!(groupName in scatterGroups)) {
             scatterGroups[groupName] = {
