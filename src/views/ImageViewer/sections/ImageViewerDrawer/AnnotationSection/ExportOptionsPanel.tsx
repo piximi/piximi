@@ -3,8 +3,6 @@ import { useState } from "react";
 import { useSelector } from "react-redux";
 
 import { Box, Button, Divider, MenuItem, Typography } from "@mui/material";
-import RadioButtonCheckedIcon from "@mui/icons-material/RadioButtonChecked";
-import RadioButtonUncheckedIcon from "@mui/icons-material/RadioButtonUnchecked";
 
 import {
   exportOptions,
@@ -18,6 +16,8 @@ import {
   selectImageEntities,
   selectKindEntities,
 } from "store/data/selectors";
+
+import { ScopePicker } from "./ScopePicker";
 
 import type { SelectChangeEvent } from "@mui/material";
 
@@ -85,34 +85,7 @@ export const ExportOptionsPanel = ({
       >
         Export scope
       </Typography>
-      {scopes.map((s) => (
-        <MenuItem
-          key={s.id}
-          onClick={() => setScope(s.id)}
-          dense
-          sx={{ py: 0, minHeight: 24, minWidth: 150, borderRadius: 0 }}
-          disabled={s.count === 0}
-        >
-          {scope === s.id ? (
-            <RadioButtonCheckedIcon
-              color="primary"
-              sx={{ fontSize: 16, mr: 1 }}
-            />
-          ) : (
-            <RadioButtonUncheckedIcon
-              sx={{ fontSize: 16, mr: 1, color: "action.active" }}
-            />
-          )}
-          {s.label}
-          <Typography
-            component="span"
-            variant="caption"
-            sx={{ ml: "auto", color: "text.disabled" }}
-          >
-            ({s.count})
-          </Typography>
-        </MenuItem>
-      ))}
+      <ScopePicker scopes={scopes} value={scope} onChange={setScope} />
       <Divider sx={{ my: 0.75 }} />
       <Typography
         sx={{
