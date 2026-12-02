@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 
 import { batch, useDispatch } from "react-redux";
 
@@ -20,7 +20,6 @@ import type { AppTask } from "store/appTasks/types";
 type UseProjectLoaderReturn = {
   loadExample: (examplePath: string, projectName: string) => Promise<void>;
   loadProject: (files: FileList) => Promise<void>;
-  isLoading: boolean;
 };
 
 async function fetchExample(
@@ -44,7 +43,6 @@ async function fetchExample(
  */
 export function useProjectLoader(): UseProjectLoaderReturn {
   const dispatch = useDispatch();
-  const [isLoading, setIsLoading] = useState(false);
 
   /**
    * The load path both entry points share: run the loader on the files
@@ -127,7 +125,6 @@ export function useProjectLoader(): UseProjectLoaderReturn {
         );
       } finally {
         taskCancelRegistry.unregister(taskId);
-        setIsLoading(false);
       }
     },
     [dispatch],
@@ -135,7 +132,6 @@ export function useProjectLoader(): UseProjectLoaderReturn {
 
   const loadProject = useCallback(
     async (files: FileList): Promise<void> => {
-      setIsLoading(true);
       const taskId = generateUUID();
       const newTask: AppTask = {
         id: taskId,
@@ -168,7 +164,6 @@ export function useProjectLoader(): UseProjectLoaderReturn {
 
   const loadExample = useCallback(
     async (examplePath: string, projectName: string): Promise<void> => {
-      setIsLoading(true);
       const taskId = generateUUID();
       const newTask: AppTask = {
         id: taskId,
@@ -188,6 +183,5 @@ export function useProjectLoader(): UseProjectLoaderReturn {
   return {
     loadExample,
     loadProject,
-    isLoading,
   };
 }
