@@ -27,7 +27,16 @@ async function fetchExample(
   projectName: string,
 ): Promise<File[]> {
   return fetch(examplePath)
-    .then((res) => res.blob())
+    .then((res) => {
+      // fetch resolves on HTTP errors too; without this a 404 page would be
+      // handed to the loader and reported as a corrupt project.
+      if (!res.ok) {
+        throw new Error(
+          `Couldn't download the example project (HTTP ${res.status})`,
+        );
+      }
+      return res.blob();
+    })
     .then((blob) => [new File([blob], projectName, blob)])
     .catch((err: any) => {
       import.meta.env.PROD &&
