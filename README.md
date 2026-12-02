@@ -35,13 +35,15 @@ Runs the tests. Note that for tests using tensorflow you need to specify the cus
 
 ## Docker
 
-To run as a docker container, clone the repo, build the image and run it:
+To run as a docker container, first [install Docker](https://docs.docker.com/get-started/get-docker/). Then clone the repo, build the image and run it:
 
 ```
 git clone https://github.com/piximi/piximi
 docker build -t <image_name> piximi/
-docker run -p 3000:3000 --name <container_name> <image_name>
+docker run --rm -p 3000:3000 --name <container_name> <image_name>
 ```
+
+Piximi is then available at http://localhost:3000. `--rm` removes the container when it stops, so the same command works again next time instead of failing because the container name is already taken.
 
 If you encounter the following message:
 ` The build failed because the process exited too early. This probably means the system ran out of memory or someone called ``kill -9`` on the process. `
@@ -50,5 +52,5 @@ and you are running Docker Desktop, you will need to increase memory resources. 
 Alternatively, download the pre-built image and run it directly from Docker Hub:
 
 ```
-docker run -p 3000:3000 --name piximi bethcimini/piximi:1.1.5
+docker run --rm -p 3000:3000 --name piximi bethcimini/piximi:1.1.5
 ```
