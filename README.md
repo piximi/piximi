@@ -14,24 +14,22 @@ Piximi's target users are computational or non-computational scientists interest
 
 In the project directory, you can run:
 
-### `yarn install && yarn prepare`
+### `pnpm install`
 
-Install all project dependencies.
+Install all project dependencies. This also runs the `prepare` script, which sets up the git hooks, downloads the example projects and copies the ONNX Runtime files that Cellpose needs into `public/ort`.
 
-### `yarn start`
+### `pnpm start`
 
 Runs the app in the development mode.<br />
 Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
 
-### `yarn build`
+### `pnpm build`
 
-Builds the app for production to the `build` folder.<br />
+Builds the app for production to the `dist` folder.<br />
 
-### `yarn test`
+### `pnpm test`
 
-Runs the tests. Note that for tests using tensorflow you need to specify the custom environment:
-
-`yarn test --env=./src/utils/common/models/utils/custom-test-env.js`<br />
+Runs the tests.
 
 ## Docker
 
