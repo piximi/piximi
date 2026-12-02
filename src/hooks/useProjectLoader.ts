@@ -5,7 +5,6 @@ import { batch, useDispatch } from "react-redux";
 import { generateUUID } from "core/entities";
 import { ProjectLoader } from "core/file-io/project-loader/ProjectLoader";
 
-import { applicationSettingsSlice } from "store/applicationSettings";
 import { appTasksSlice } from "store/appTasks/appTasksSlice";
 import { classifierSlice } from "store/classifier";
 import { dataSlice } from "store/data";
@@ -14,12 +13,9 @@ import { hydrateSegmenterState } from "store/segmenter/hydrate";
 import { taskCancelRegistry } from "store/appTasks/taskCancelRegistry";
 import { projectReset } from "store/actions";
 
-import { AlertType } from "utils/enums";
 import { clearCache } from "utils/renderedSrcsCache";
 
 import type { AppTask } from "store/appTasks/types";
-
-import type { AlertState } from "utils/types";
 
 type UseProjectLoaderReturn = {
   loadExample: (examplePath: string, projectName: string) => Promise<void>;
@@ -93,18 +89,7 @@ export function useProjectLoader(): UseProjectLoaderReturn {
             dispatch(
               appTasksSlice.actions.taskFailed({
                 id: taskId,
-                error: `Error while parsing the project file: ${result.error.name}\n${result.error.message}`,
-              }),
-            );
-            const warning: AlertState = {
-              alertType: AlertType.Warning,
-              name: "Could not parse project file",
-              description: `Error while parsing the project file: ${result.error.name}\n${result.error.message}`,
-            };
-
-            dispatch(
-              applicationSettingsSlice.actions.updateAlertState({
-                alertState: warning,
+                error: `Error while parsing the project file: ${result.error.message}`,
               }),
             );
           }
@@ -140,7 +125,6 @@ export function useProjectLoader(): UseProjectLoaderReturn {
               err instanceof Error ? err.message : "Failed to load project",
           }),
         );
-        throw err;
       } finally {
         taskCancelRegistry.unregister(taskId);
         setIsLoading(false);
