@@ -137,7 +137,8 @@ type ParsedMeasurementDatum = {
   category: string;
   partition: Partition;
   timepoint: number;
-  preview: string;
+  /** The image's name; for an annotation, the name of the image it is on. */
+  imageName: string;
   measurements: Record<string, number>;
 };
 

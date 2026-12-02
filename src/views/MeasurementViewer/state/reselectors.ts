@@ -184,7 +184,7 @@ export const selectPlotData = createSelector(
         category: categories[image.categoryId].name,
         partition: image.partition,
         timepoint: image.timepoint,
-        preview: "",
+        imageName: image.name,
         measurements: { ...channelMeasurements },
       };
     });
@@ -209,7 +209,7 @@ export const selectPlotData = createSelector(
         category: categories[annotation.categoryId].name,
         partition: annotation.partition,
         timepoint: 0,
-        preview: "",
+        imageName: images[annotation.imageId]?.name ?? "",
         measurements: { ...features, ...intensityMeasurements },
       };
     });
