@@ -91,37 +91,40 @@ export const ResponsiveScatter = ({
       .forEach((thing) => {
         const xData =
           xAxis === "timepoint" ? thing.timepoint : thing.measurements[xAxis];
+
         const yData = thing.measurements[yAxis];
+        if (!Number.isFinite(xData) || !Number.isFinite(yData)) return;
 
-        if (xData !== undefined && yData !== undefined) {
-          const groupName = color ? thing[color] : "measurements";
-          if (!(groupName in scatterGroups)) {
-            scatterGroups[groupName] = {
-              id: groupName,
-              data: [],
-            };
-          }
-          let nodeSize: number | undefined = undefined;
-          const sizeValue = size ? thing.measurements[size] : undefined;
-          if (sizeValue !== undefined) {
-            nodeSize = Math.round(sizeValue);
-
-            if (nodeSize < minSize) {
-              minSize = nodeSize;
-            }
-            if (nodeSize > maxSize) {
-              maxSize = nodeSize;
-            }
-          }
-          scatterGroups[groupName].data.push({
-            id: scatterGroups[groupName].data.length,
-            x: xData,
-            y: yData,
-            z: nodeSize,
-            sizeValue,
-            imageName: thing.imageName,
-          });
+        const groupName = color ? thing[color] : "measurements";
+        if (!(groupName in scatterGroups)) {
+          scatterGroups[groupName] = {
+            id: groupName,
+            data: [],
+          };
         }
+        let nodeSize: number | undefined = undefined;
+        const sizeValue =
+          size && Number.isFinite(thing.measurements[size])
+            ? thing.measurements[size]
+            : undefined;
+        if (sizeValue !== undefined) {
+          nodeSize = Math.round(sizeValue);
+
+          if (nodeSize < minSize) {
+            minSize = nodeSize;
+          }
+          if (nodeSize > maxSize) {
+            maxSize = nodeSize;
+          }
+        }
+        scatterGroups[groupName].data.push({
+          id: scatterGroups[groupName].data.length,
+          x: xData,
+          y: yData,
+          z: nodeSize,
+          sizeValue,
+          imageName: thing.imageName,
+        });
       });
 
     return {
