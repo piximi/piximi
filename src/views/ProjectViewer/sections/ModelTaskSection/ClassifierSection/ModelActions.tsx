@@ -51,8 +51,8 @@ export const ModelActions = () => {
       sx={{ display: "flex", width: "100%", justifyContent: "space-between" }}
     >
       <FitClassifierButton modelStatus={modelStatus} />
-      <PredictClassifierButton modelStatus={modelStatus} />
       <EvaluateClassifierButton modelStatus={modelStatus} />
+      <PredictClassifierButton modelStatus={modelStatus} />
     </Box>
   );
 };
