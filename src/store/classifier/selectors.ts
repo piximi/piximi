@@ -95,6 +95,16 @@ export const selectModelIsValid = createSelector(
   selectModelInfo,
   (info): boolean | undefined => info?.valid,
 );
+/**
+ * Fitting now would keep training the active model's weights rather than start
+ * a new model. Mirrors the init/continue branch in useFitClassifier, which
+ * only reinitialises when there is no active model or it is invalid; a
+ * selected model that was never trained still behaves like a fresh fit.
+ */
+export const selectFitContinuesTraining = createSelector(
+  selectModelInfo,
+  (info): boolean => !!info?.valid && !!info?.trained,
+);
 export const selectModelIsTrained = createSelector(
   selectModelInfo,
   (info): boolean | undefined => info?.trained,
