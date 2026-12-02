@@ -204,6 +204,24 @@ export const SelectionButtons = ({
     HotkeyContext.AnnotatorView,
   );
 
+  // Same gating as the buttons below, so a key never does what a disabled
+  // button can't.
+  const modeHotkeys: Record<string, [AnnotationMode, boolean]> = {
+    "shift+1": [AnnotationMode.New, hasStroke],
+    "shift+2": [AnnotationMode.Add, canCombine],
+    "shift+3": [AnnotationMode.Subtract, canIntertract],
+    "shift+4": [AnnotationMode.Intersect, canIntertract],
+  };
+  useHotkeys(
+    Object.keys(modeHotkeys).join(","),
+    (event, handler) => {
+      if (event.repeat) return;
+      const [mode, enabled] = modeHotkeys[handler.key] ?? [];
+      if (mode !== undefined && enabled) handleModeSelection(mode);
+    },
+    HotkeyContext.AnnotatorView,
+  );
+
   return (
     <foreignObject
       ref={foRef}
@@ -256,6 +274,7 @@ export const SelectionButtons = ({
       >
         <ToolButton
           name={t("Confirm")}
+          hotkey={["Enter"]}
           onClick={confirm}
           disabled={!hasUpdates || unknownKind}
           icon={
@@ -277,6 +296,7 @@ export const SelectionButtons = ({
         />
         <ToolButton
           name={t("Add as New Annotation")}
+          hotkey={["shift", "1"]}
           onClick={() => handleModeSelection(AnnotationMode.New)}
           disabled={!hasStroke}
           icon={
@@ -296,6 +316,7 @@ export const SelectionButtons = ({
         />
         <ToolButton
           name={t("Combine Annotations")}
+          hotkey={["shift", "2"]}
           onClick={() => handleModeSelection(AnnotationMode.Add)}
           disabled={!canCombine}
           icon={
@@ -316,6 +337,7 @@ export const SelectionButtons = ({
 
         <ToolButton
           name={t("Subtract Annotations")}
+          hotkey={["shift", "3"]}
           onClick={() => handleModeSelection(AnnotationMode.Subtract)}
           disabled={!canIntertract}
           icon={
@@ -335,6 +357,7 @@ export const SelectionButtons = ({
         />
         <ToolButton
           name={t("Annotation Intersection")}
+          hotkey={["shift", "4"]}
           onClick={() => handleModeSelection(AnnotationMode.Intersect)}
           disabled={!canIntertract}
           icon={
@@ -355,6 +378,8 @@ export const SelectionButtons = ({
 
         <ToolButton
           name={t("Cancel")}
+          // Bound in useEscapeHotkey, on the always-mounted overlay.
+          hotkey={["Esc"]}
           onClick={cancel}
           disabled={!hasUpdates}
           icon={
