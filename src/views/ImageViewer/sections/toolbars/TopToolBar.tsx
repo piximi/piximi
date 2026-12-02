@@ -17,6 +17,7 @@ import {
 import { useTranslation } from "hooks";
 
 import { ToolButton } from "components/inputs";
+import { Key } from "components/ui";
 
 import { HelpItem } from "help/HelpContent";
 
@@ -158,12 +159,14 @@ export const TopToolBar = () => {
           sx={{ position: "relative", display: "flex", alignItems: "center" }}
         >
           <ZoomTools />
-          <Typography
-            variant="caption"
-            noWrap
+          <Stack
+            direction="row"
             sx={{
+              alignItems: "center",
+              gap: 0.75,
               color: "text.secondary",
-              opacity: 0.6,
+              fontSize: "0.75rem",
+              whiteSpace: "nowrap",
               position: "absolute",
               left: "100%",
               ml: 1.5,
@@ -171,8 +174,9 @@ export const TopToolBar = () => {
               userSelect: "none",
             }}
           >
-            {t("Hold Alt/Option to pan")}
-          </Typography>
+            <Key hkey="Alt/Option" />
+            <Typography variant="caption">{t("+ drag to pan")}</Typography>
+          </Stack>
         </Box>
       </Box>
     </Stack>

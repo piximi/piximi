@@ -13,9 +13,15 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
+  Stack,
   Tooltip,
+  Typography,
 } from "@mui/material";
-import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
+import {
+  MoreHoriz as MoreHorizIcon,
+  ArrowUpward as ArrowUpwardIcon,
+  ArrowDownward as ArrowDownwardIcon,
+} from "@mui/icons-material";
 
 import { useRenderedSrc } from "hooks";
 
@@ -196,6 +202,37 @@ export const ImageList = () => {
           )}
         </Box>
       </Box>
+
+      {extendedImages.length > 1 && (
+        // The ↑/↓ binding lives in useAnnotatorToolShortcuts.
+        <Stack
+          direction="row"
+          sx={{
+            alignItems: "center",
+            gap: 0.5,
+            color: "text.secondary",
+            fontSize: "0.75rem",
+          }}
+        >
+          <ArrowUpwardIcon
+            fontSize="small"
+            sx={{
+              px: "0.1em",
+              border: "1px solid var(--mui-palette-text-primary)",
+              borderRadius: 1,
+            }}
+          />
+          <ArrowDownwardIcon
+            fontSize="small"
+            sx={{
+              px: "0.1em",
+              border: "1px solid var(--mui-palette-text-primary)",
+              borderRadius: 1,
+            }}
+          />
+          <Typography variant="caption">to switch images</Typography>
+        </Stack>
+      )}
 
       {extendedImages.length > 0 && (
         <ImageMenu
