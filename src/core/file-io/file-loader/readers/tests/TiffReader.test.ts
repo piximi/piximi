@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-import { analyzeTiff } from "../TiffReader";
+import { analyzeTiff, prepareTiffConfigs } from "../TiffReader";
 
 /**
  * Helper to create a minimal TIFF buffer with specified IFD count
@@ -104,5 +104,44 @@ describe("TiffAnalyzerService", () => {
 
     // geotiff reads IFD type fields in big-endian mode → 0x0300 = 768, not a valid field type
     await expect(analyzeTiff(buffer)).rejects.toThrow();
+  });
+});
+
+describe("prepareTiffConfigs", () => {
+  const toFileList = (...files: File[]): FileList =>
+    ({
+      length: files.length,
+      item: (i: number) => files[i] ?? null,
+      ...Object.fromEntries(files.map((f, i) => [i, f])),
+    }) as unknown as FileList;
+
+  it("warns about a TIFF whose metadata can't be read, naming the file", async () => {
+    const good = new File([createMinimalTiff(1)], "good.tif");
+    const bad = new File([new Uint8Array([1, 2, 3, 4])], "bad.tif");
+
+    const result = await prepareTiffConfigs(toFileList(good, bad), () => {});
+
+    expect(result?.warnings).toEqual([
+      expect.objectContaining({
+        fileName: "bad.tif",
+        message: expect.stringContaining("imported as a single plane"),
+        technical: expect.any(String),
+      }),
+    ]);
+    // The default layout it warns about.
+    expect(result?.configs.get("bad.tif")).toEqual({
+      dimensionOrder: "xyczt",
+      channels: 1,
+      slices: 1,
+      frames: 1,
+    });
+  });
+
+  it("has no warnings when every TIFF is read", async () => {
+    const good = new File([createMinimalTiff(1)], "good.tif");
+
+    const result = await prepareTiffConfigs(toFileList(good), () => {});
+
+    expect(result?.warnings).toEqual([]);
   });
 });

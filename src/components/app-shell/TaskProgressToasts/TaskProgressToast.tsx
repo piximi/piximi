@@ -15,13 +15,17 @@ import {
   IconButton,
   LinearProgress,
   Paper,
+  Tooltip,
   Typography,
+  Divider,
 } from "@mui/material";
-import { Remove as Rm } from "@mui/icons-material";
+import { Close, Remove as Rm } from "@mui/icons-material";
 
-import { appTasksSlice } from "store/appTasks/appTasksSlice";
+import { appTasksSlice, isActiveStatus } from "store/appTasks/appTasksSlice";
 import { taskCancelRegistry } from "store/appTasks/taskCancelRegistry";
 import { taskTypeDisplayLookup } from "store/appTasks/utils";
+
+import { TaskDetailsDialog } from "./TaskDetailsDialog";
 
 import type { Theme } from "@mui/material";
 
@@ -42,6 +46,10 @@ const getToastColors = (theme: Theme, status: AppTask["status"]) => {
       return {
         borderColor: theme.palette.Alert.successFilledBg,
       };
+    case "warning":
+      return {
+        borderColor: theme.palette.Alert.warningFilledBg,
+      };
     case "cancelled":
       return {
         borderColor: theme.palette.Alert.warningColor,
@@ -56,10 +64,13 @@ const getToastColors = (theme: Theme, status: AppTask["status"]) => {
 export const TaskProgressToast = ({ task }: { task: AppTask }) => {
   const dispatch = useDispatch();
   const isActive = task.status === "pending" || task.status === "running";
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
+  // Hiding is display-only. The cancel fn must survive it so Stop still works
+  // when the task is restored from the tray; the task's own hook unregisters
+  // it when the work settles.
   const dismissTask = useCallback(() => {
     dispatch(appTasksSlice.actions.taskDismissed({ id: task.id }));
-    taskCancelRegistry.unregister(task.id);
   }, [dispatch, task.id]);
 
   const progressBar = useMemo(() => {
@@ -71,7 +82,6 @@ export const TaskProgressToast = ({ task }: { task: AppTask }) => {
       "& .MuiLinearProgress-bar": {
         borderRadius: 999,
       },
-      top: task.cancellable ? 0 : "calc((1rem - 5px) / 2)",
     });
     return task.progress < 0 ? (
       <LinearProgress color="inherit" sx={PROGRESS_STYLE} />
@@ -83,7 +93,7 @@ export const TaskProgressToast = ({ task }: { task: AppTask }) => {
         sx={PROGRESS_STYLE}
       />
     );
-  }, [task.progress, task.cancellable]);
+  }, [task.progress]);
 
   useEffect(() => {
     const delay = AUTO_DISMISS_MS[task.status];
@@ -104,29 +114,12 @@ export const TaskProgressToast = ({ task }: { task: AppTask }) => {
         pointerEvents: "auto",
         border: "1px solid",
         ...getToastColors(theme, task.status),
-        p: "14px 16px",
+        p: "8px 16px",
         borderRadius: 2,
       })}
     >
-      <Box
-        sx={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
-      >
-        <Typography
-          variant="body2"
-          sx={{
-            fontWeight: 500,
-            lineHeight: 1.3,
-            color: "text.primary",
-          }}
-        >
-          {taskTypeDisplayLookup[task.type]}
-        </Typography>
-        <ActionButton dismissTask={dismissTask} />
-      </Box>
+      <TaskHeader task={task} dismissTask={dismissTask} />
+      <Divider sx={{ my: 1 }} />
       <Box>
         <Typography
           variant="caption"
@@ -139,13 +132,37 @@ export const TaskProgressToast = ({ task }: { task: AppTask }) => {
         </Typography>
       </Box>
 
-      {task.status === "error" && task.error ? (
+      {task.status === "error" && task.error && (
         <ErrorText error={task.error} />
-      ) : (
-        isActive && (
-          <Box sx={{ height: "1rem", mt: 0.5 }}>
-            {progressBar}
-            {task.cancellable && (
+      )}
+      {/* Errors and warnings both carry their per-item reasons in `details`. */}
+      {!isActive && task.details?.length ? (
+        <>
+          <Divider sx={{ mt: 1 }} />
+          <Button
+            variant="text"
+            onClick={() => setDetailsOpen(true)}
+            sx={{
+              fontSize: "0.75rem",
+              p: 0,
+              minWidth: 0,
+            }}
+          >
+            Show details
+          </Button>
+          <TaskDetailsDialog
+            task={task}
+            open={detailsOpen}
+            onClose={() => setDetailsOpen(false)}
+          />
+        </>
+      ) : null}
+      {isActive && (
+        <>
+          {progressBar}
+          {task.cancellable && (
+            <>
+              <Divider sx={{ mt: 1.5 }} />
               <Button
                 variant="text"
                 color="error"
@@ -154,30 +171,80 @@ export const TaskProgressToast = ({ task }: { task: AppTask }) => {
               >
                 Stop
               </Button>
-            )}
-          </Box>
-        )
+            </>
+          )}
+        </>
       )}
     </Paper>
   );
 };
 
-const ActionButton = ({ dismissTask }: { dismissTask: () => void }) => {
+const TaskHeader = ({
+  task,
+  dismissTask,
+}: {
+  task: AppTask;
+  dismissTask: () => void;
+}) => {
+  return (
+    <Box
+      sx={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+      }}
+    >
+      <Typography
+        variant="body2"
+        sx={{
+          fontWeight: 500,
+          lineHeight: 1.3,
+          color: "text.primary",
+        }}
+      >
+        {taskTypeDisplayLookup[task.type]}
+      </Typography>
+      <ActionButton
+        dismissTask={dismissTask}
+        minimise={isActiveStatus(task.status)}
+      />
+    </Box>
+  );
+};
+
+/**
+ * Minus while the task runs (it can be restored from the tray chip), × once it
+ * has finished (closing is final).
+ */
+const ActionButton = ({
+  dismissTask,
+  minimise,
+}: {
+  dismissTask: () => void;
+  minimise: boolean;
+}) => {
+  const label = minimise ? "Minimise" : "Close";
   return (
     <Box sx={{ display: "flex", alignItems: "center" }}>
-      <IconButton
-        size="small"
-        aria-label="dismiss notification"
-        color="inherit"
-        onClick={dismissTask}
-        sx={(theme) => ({
-          p: 0,
-          border: `1px solid ${theme.palette.text.primary}`,
-          borderRadius: 1,
-        })}
-      >
-        <Rm viewBox="0 3 24 18" sx={{ fontSize: "1rem", height: "12px" }} />
-      </IconButton>
+      <Tooltip title={label} placement="left">
+        <IconButton
+          size="small"
+          aria-label={label}
+          color="inherit"
+          onClick={dismissTask}
+          sx={(theme) => ({
+            p: 0,
+            border: `1px solid ${theme.palette.text.primary}`,
+            borderRadius: 1,
+          })}
+        >
+          {minimise ? (
+            <Rm viewBox="0 3 24 18" sx={{ fontSize: "1rem", height: "12px" }} />
+          ) : (
+            <Close sx={{ fontSize: "1rem", height: "12px" }} />
+          )}
+        </IconButton>
+      </Tooltip>
     </Box>
   );
 };
@@ -224,8 +291,8 @@ const ErrorText = ({ error }: { error: string }) => {
     <Box sx={{ overflowWrap: "break-word" }}>
       <Typography
         variant="caption"
+        color="error"
         sx={{
-          color: "inherit",
           display: "inline",
           mr: 0.5,
         }}
@@ -241,9 +308,9 @@ const ErrorText = ({ error }: { error: string }) => {
       <Typography
         ref={textRef}
         variant="caption"
+        color="error"
         noWrap
         sx={{
-          color: "inherit",
           minWidth: 0,
         }}
       >

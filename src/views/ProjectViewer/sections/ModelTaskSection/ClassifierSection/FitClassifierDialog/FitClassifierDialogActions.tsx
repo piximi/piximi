@@ -23,7 +23,10 @@ import { useDialog } from "hooks";
 import { ConfirmationDialog } from "components/dialogs";
 
 import { classifierSlice } from "store/classifier";
-import { selectModelLifecycleStatus } from "store/classifier/selectors";
+import {
+  selectFitContinuesTraining,
+  selectModelLifecycleStatus,
+} from "store/classifier/selectors";
 import { useParameterizedSelector } from "store/hooks";
 import { selectShowClearPredictionsWarning } from "store/applicationSettings/selectors";
 import { applicationSettingsSlice } from "store/applicationSettings";
@@ -93,6 +96,10 @@ export const FitClassifierDialogActions = () => {
   const modelTarget = useSelector(selectActiveClassifierModelTarget);
   const modelStatus = useParameterizedSelector(
     selectModelLifecycleStatus,
+    modelTarget,
+  );
+  const continuesTraining = useParameterizedSelector(
+    selectFitContinuesTraining,
     modelTarget,
   );
   const showClearPredictionsWarning = useSelector(
@@ -193,7 +200,7 @@ export const FitClassifierDialogActions = () => {
           startIcon={<PlayCircleOutlined />}
           sx={{ mx: 1 }}
         >
-          Fit Classifier
+          {continuesTraining ? "Continue Fitting" : "Fit Classifier"}
         </Button>
       )}
 

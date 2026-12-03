@@ -16,8 +16,11 @@ import { selectAllChannelMetas, selectExperiment } from "store/data/selectors";
 import { dataSlice } from "store/data";
 import { appTasksSlice } from "store/appTasks/appTasksSlice";
 
+import { pluralize } from "utils/stringUtils";
+
 import type { ImageSeries } from "core/entities";
 import type {
+  FileLoadWarning,
   TiffAnalysisResult,
   TiffDialogCallbackResult,
   TiffImportConfig,
@@ -76,12 +79,18 @@ export function useFileLoader(): UseFileLoaderReturn {
     async (files: FileList): Promise<void> => {
       setIsUploading(true);
       const taskId = generateUUID();
+
+      const uploadLabel = (processed: number) =>
+        files.length === 1
+          ? `Processing ${files[0].name}`
+          : `Processed ${processed} of ${files.length} files`;
+
       const newTask: AppTask = {
         id: taskId,
         type: "file-upload",
         status: "running",
         progress: 0,
-        label: "Uploading Files",
+        label: uploadLabel(0),
         startedAt: Date.now(),
       };
       dispatch(appTasksSlice.actions.taskRegistered(newTask));
@@ -92,6 +101,7 @@ export function useFileLoader(): UseFileLoaderReturn {
         // TIFF-specific pre-analysis (the only format that needs a dialog)
         let tiffConfigs: Map<string, TiffImportConfig> | undefined;
         let cachedBuffers: Map<string, ArrayBuffer> | undefined;
+        let tiffWarnings: FileLoadWarning[] = [];
         if (interpretationResults.imageType === FILE.TIFF) {
           const tiffPrep = await prepareTiffConfigs(
             files,
@@ -119,6 +129,7 @@ export function useFileLoader(): UseFileLoaderReturn {
           }
           tiffConfigs = tiffPrep.configs;
           cachedBuffers = tiffPrep.buffers;
+          tiffWarnings = tiffPrep.warnings;
         }
         const fileLoader = new FileLoader(
           interpretationResults,
@@ -127,11 +138,19 @@ export function useFileLoader(): UseFileLoaderReturn {
           experiment.channels,
         );
         taskCancelRegistry.register(taskId, () => fileLoader.cancel());
+
+        // Only dispatch when the displayed percentage or label changes
+        let lastKey = "";
         fileLoader.onProgress((progress) => {
+          const label = uploadLabel(progress.processedCount);
+          const key = `${progress.overallProgress}:${label}`;
+          if (key === lastKey) return;
+          lastKey = key;
           dispatch(
             appTasksSlice.actions.taskUpdated({
               id: taskId,
               progress: progress.overallProgress,
+              label,
             }),
           );
         });
@@ -190,7 +209,47 @@ export function useFileLoader(): UseFileLoaderReturn {
         );
         if (metaUpdates.length > 0)
           dispatch(dataSlice.actions.batchUpdateChannelMeta(metaUpdates));
-        dispatch(appTasksSlice.actions.taskCompleted({ id: taskId }));
+
+        const failures = result.failures ?? [];
+        // A file that also failed to load is reported as a failure only.
+        const failed = new Set(failures.map(({ fileName }) => fileName));
+        const warnings = tiffWarnings
+          .filter(({ fileName }) => !failed.has(fileName))
+          .map(({ fileName, message, technical }) => ({
+            subject: fileName,
+            message,
+            technical,
+          }));
+
+        if (failures.length > 0) {
+          // As with segmentation, a partial failure ends the task as an error
+          // so it can't auto-dismiss unseen; the loaded images are kept.
+          const loaded = files.length - failures.length;
+          dispatch(
+            appTasksSlice.actions.taskFailed({
+              id: taskId,
+              label: `${loaded} of ${files.length} files loaded`,
+              error: `${failures.length} ${pluralize("file", failures.length)} failed to load`,
+              details: [
+                ...failures.map(({ fileName, message }) => ({
+                  subject: fileName,
+                  message,
+                })),
+                ...warnings,
+              ],
+            }),
+          );
+        } else {
+          dispatch(
+            appTasksSlice.actions.taskCompleted({
+              id: taskId,
+              ...(warnings.length > 0 && {
+                label: `${warnings.length} ${pluralize("TIFF", warnings.length)} imported as a single plane`,
+                details: warnings,
+              }),
+            }),
+          );
+        }
 
         return;
       } catch (err) {

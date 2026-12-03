@@ -77,10 +77,10 @@ export const ResponsiveBarHistogram = ({
 
     const rawData: number[] = [];
     for (const entityId of entityIds) {
-      const entity = measurementData[entityId];
-      if (entity?.measurements[xAxisKey] !== undefined) {
-        rawData.push(entity.measurements[xAxisKey]);
-      }
+      const value = measurementData[entityId]?.measurements[xAxisKey];
+      // An infinite value would make every bin edge infinite; a NaN would
+      // otherwise only be dropped by accident (bins[NaN]++ is a no-op index).
+      if (Number.isFinite(value)) rawData.push(value);
     }
 
     const histogram = computeHistogramBins(

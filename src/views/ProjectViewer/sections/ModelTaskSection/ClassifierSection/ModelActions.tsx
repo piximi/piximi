@@ -15,6 +15,7 @@ import { TooltipTextButton } from "components/inputs";
 
 import { useParameterizedSelector } from "store/hooks";
 import {
+  selectFitContinuesTraining,
   selectModelIsTrained,
   selectModelLifecycleStatus,
   selectRunsForActiveModel,
@@ -51,8 +52,8 @@ export const ModelActions = () => {
       sx={{ display: "flex", width: "100%", justifyContent: "space-between" }}
     >
       <FitClassifierButton modelStatus={modelStatus} />
-      <PredictClassifierButton modelStatus={modelStatus} />
       <EvaluateClassifierButton modelStatus={modelStatus} />
+      <PredictClassifierButton modelStatus={modelStatus} />
     </Box>
   );
 };
@@ -68,17 +69,21 @@ const FitClassifierButton = ({
     open: fitClassifierDialogOpen,
   } = useDialogHotkey(HotkeyContext.ClassifierDialog, false);
   const { precheck } = useClassifierStatus();
+  const modelTarget = useSelector(selectActiveClassifierModelTarget);
+  const continuesTraining = useParameterizedSelector(
+    selectFitContinuesTraining,
+    modelTarget,
+  );
   const helperText = useMemo(() => {
     switch (modelStatus) {
       case "idle":
       case "waiting":
-        return precheck.modelTrainable
-          ? "Fit Model"
-          : "Model is inference only";
+        if (!precheck.modelTrainable) return "Model is inference only";
+        return continuesTraining ? "Continue Fitting" : "Fit Model";
       default:
         return "...busy";
     }
-  }, [modelStatus, precheck.modelTrainable]);
+  }, [modelStatus, precheck.modelTrainable, continuesTraining]);
 
   return (
     <>

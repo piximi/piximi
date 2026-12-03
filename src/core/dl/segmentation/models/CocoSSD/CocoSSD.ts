@@ -1,20 +1,20 @@
 import { LayersModel, loadGraphModel } from "@tensorflow/tfjs";
 
-import { CancelSource, TaskCancelledError, type Token } from "core/dl/cancel";
-
 import { COCO_KIND_NAMES } from "data/model-data/cocossd-classes";
 
 import { Segmenter } from "../AbstractSegmenter/AbstractSegmenter";
 import { predictCoco } from "./predictCoco";
 import { preprocessInference } from "../AbstractSegmenter/preprocess";
+import { segmentEach } from "../AbstractSegmenter/segmentEach";
 import { CHANNEL_MODE } from "../../optionUtils";
 import { OUTPUT_MODE } from "../consts";
 
 import type { GraphModel } from "@tensorflow/tfjs";
 
+import type { Token } from "core/dl/cancel";
+
 import type { LoadCB } from "utils/types";
 
-import type { PredictedAnnotationObject } from "../../types";
 import type { InferenceInput } from "../../../types";
 
 /*
@@ -84,37 +84,13 @@ export class CocoSSD extends Segmenter {
 
     const infT = await inferenceDataset.toArray();
     loadCb(100, "1/2 Preprocessing images");
+
     // imTensor disposed in `predictCoco`
-    const annotations: Array<PredictedAnnotationObject[]> = [];
-    let failedImages = 0;
-    try {
-      for await (const [idx, imTensor] of infT.entries()) {
-        await CancelSource.throwIfSignaled(cancelToken);
-        loadCb(
-          Math.round((idx / infT.length) * 100),
-          `2/2 Segmenting image ${idx + 1} of ${infT.length}`,
-        );
-        try {
-          const annotObj = await predictCoco(
-            graphModel,
-            imTensor,
-            COCO_KIND_NAMES,
-          );
-          annotations.push(annotObj);
-        } catch {
-          failedImages++;
-        }
-      }
-    } catch (err) {
-      if (err instanceof TaskCancelledError)
-        return { cancelled: true, annotations };
-      else throw err as Error;
-    }
-
-    if (failedImages > 0)
-      loadCb(100, `2/2 Error segmenting ${failedImages} of ${infT.length}`);
-
-    return { annotations };
+    return segmentEach(
+      infT,
+      (imTensor) => predictCoco(graphModel, imTensor, COCO_KIND_NAMES),
+      { cancelToken, loadCb, labelPrefix: "2/2 " },
+    );
   }
 
   public override dispose() {

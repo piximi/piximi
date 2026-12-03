@@ -18,15 +18,36 @@ type ScatterPoint = {
   id: number;
   x: number;
   y: number;
+  /** Rounded size-feature value, used only to scale the node. */
   z?: number;
-  preview: string;
-  category: string;
-  timepoint: number;
+  /** Unrounded size-feature value, for the tooltip. */
+  sizeValue?: number;
+  imageName: string;
 };
 
 type ScatterGroup = {
   id: string;
   data: ScatterPoint[];
+};
+
+const MARGIN = { top: 60, right: 140, bottom: 70, left: 90 };
+// nivo's TooltipWrapper offset between the point and the tooltip
+const TOOLTIP_OFFSET = 14;
+
+const formatLabel = (feature: string) =>
+  formatString(feature, undefined, "first-word");
+
+const formatValue = (value: number | string) => {
+  if (typeof value === "number")
+    return value.toLocaleString(undefined, { maximumSignificantDigits: 4 });
+  else {
+    const asNumber = Number(value);
+    if (!Number.isNaN(asNumber))
+      return asNumber.toLocaleString(undefined, {
+        maximumSignificantDigits: 4,
+      });
+    else return value;
+  }
 };
 
 export const ResponsiveScatter = ({
@@ -70,37 +91,40 @@ export const ResponsiveScatter = ({
       .forEach((thing) => {
         const xData =
           xAxis === "timepoint" ? thing.timepoint : thing.measurements[xAxis];
+
         const yData = thing.measurements[yAxis];
+        if (!Number.isFinite(xData) || !Number.isFinite(yData)) return;
 
-        if (xData && yData) {
-          const groupName = color ? thing[color] : "measurements";
-          if (!(groupName in scatterGroups)) {
-            scatterGroups[groupName] = {
-              id: groupName,
-              data: [],
-            };
-          }
-          let nodeSize: number | undefined = undefined;
-          if (size) {
-            nodeSize = Math.round(thing.measurements[size]);
-
-            if (nodeSize < minSize) {
-              minSize = nodeSize;
-            }
-            if (nodeSize > maxSize) {
-              maxSize = nodeSize;
-            }
-          }
-          scatterGroups[groupName].data.push({
-            id: scatterGroups[groupName].data.length,
-            x: xData,
-            y: yData,
-            z: nodeSize,
-            category: thing.category,
-            timepoint: thing.timepoint,
-            preview: thing.preview,
-          });
+        const groupName = color ? thing[color] : "measurements";
+        if (!(groupName in scatterGroups)) {
+          scatterGroups[groupName] = {
+            id: groupName,
+            data: [],
+          };
         }
+        let nodeSize: number | undefined = undefined;
+        const sizeValue =
+          size && Number.isFinite(thing.measurements[size])
+            ? thing.measurements[size]
+            : undefined;
+        if (sizeValue !== undefined) {
+          nodeSize = Math.round(sizeValue);
+
+          if (nodeSize < minSize) {
+            minSize = nodeSize;
+          }
+          if (nodeSize > maxSize) {
+            maxSize = nodeSize;
+          }
+        }
+        scatterGroups[groupName].data.push({
+          id: scatterGroups[groupName].data.length,
+          x: xData,
+          y: yData,
+          z: nodeSize,
+          sizeValue,
+          imageName: thing.imageName,
+        });
       });
 
     return {
@@ -128,7 +152,7 @@ export const ResponsiveScatter = ({
           activeSerieRef.current = null;
           updateOpacities();
         }}
-        margin={{ top: 60, right: 140, bottom: 70, left: 90 }}
+        margin={MARGIN}
         xScale={{ type: "linear", min: 0, max: "auto" }}
         xFormat=">-.2f"
         yScale={{ type: "linear", min: 0, max: "auto" }}
@@ -198,47 +222,54 @@ export const ResponsiveScatter = ({
           />
         )}
         useMesh={true}
-        tooltip={(point) => {
+        tooltip={({ node }) => {
+          // node.y is measured from the plot area, so add the top margin
+          // to compare against the container's height
+          const flipBelow =
+            node.y + MARGIN.top < (containerRef.current?.clientHeight ?? 0) / 2;
           return (
             <div
               style={{
                 display: "flex",
+                width: "max-content",
+                maxWidth: "200px",
+                overflowWrap: "break-word",
+                flexDirection: "column",
+                gap: "0.25rem",
                 background: muiTheme.palette.background.default,
+                border: "1px solid var(--mui-palette-text-primary)",
                 borderRadius: muiTheme.shape.borderRadius,
                 padding: "9px 12px",
-                border: "1px solid #ccc",
-                gap: "1rem",
                 zIndex: 999999,
                 fontSize: muiTheme.typography.body2.fontSize,
+                transform: flipBelow
+                  ? `translateY(calc(100% + ${2 * TOOLTIP_OFFSET}px))`
+                  : undefined,
               }}
             >
-              <img src={point.node.data.preview} />
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "1rem",
-                }}
-              >
-                <div>
-                  {formatString(
-                    chartConfig["x-axis"]!,
-                    undefined,
-                    "first-word",
-                  )}
-                  : {point.node.data.x}
-                </div>
-                <div>
-                  {formatString(
-                    chartConfig["y-axis"]!,
-                    undefined,
-                    "first-word",
-                  )}
-                  : {point.node.data.y}
-                </div>
-
-                <div>Category: {point.node.data.category}</div>
+              <div>
+                Image: <strong>{node.data.imageName}</strong>
               </div>
+              <div>
+                {formatLabel(chartConfig["x-axis"]!)}:{" "}
+                <strong>{formatValue(node.formattedX)}</strong>
+              </div>
+              <div>
+                {formatLabel(chartConfig["y-axis"]!)}:{" "}
+                <strong>{formatValue(node.formattedY)}</strong>
+              </div>
+              {chartConfig.size && node.data.sizeValue !== undefined && (
+                <div>
+                  {formatLabel(chartConfig.size)}:{" "}
+                  <strong>{formatValue(node.data.sizeValue)}</strong>
+                </div>
+              )}
+              {chartConfig.color && (
+                <div>
+                  {formatLabel(chartConfig.color)}:{" "}
+                  <strong>{node.serieId}</strong>
+                </div>
+              )}
             </div>
           );
         }}

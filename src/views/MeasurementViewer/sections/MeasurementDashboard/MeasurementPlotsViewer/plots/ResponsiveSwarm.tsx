@@ -141,7 +141,6 @@ export const ResponsiveSwarm = ({
         formattedData: [],
       };
     const formattedData: SwarmData = [];
-    const rawData: number[] = [];
     const groupNames = new Set<string>();
     let minSize = Infinity;
     let maxSize = 0;
@@ -149,12 +148,20 @@ export const ResponsiveSwarm = ({
       .map((thingId) => measurementData[thingId])
       .forEach((thing, idx) => {
         const data = thing.measurements[yAxis];
+        // One NaN value makes the "auto" scale domain NaN and blanks the plot.
+        if (!Number.isFinite(data)) return;
         const group = thing[swarmGroup];
         groupNames.add(group);
 
         let nodeSize: number | undefined = undefined;
-        if (size) {
-          nodeSize = Math.round(thing.measurements[size]);
+        // A bad size value falls back to the default node size rather than
+        // hiding a point whose value is valid.
+        const sizeValue =
+          size && Number.isFinite(thing.measurements[size])
+            ? thing.measurements[size]
+            : undefined;
+        if (sizeValue !== undefined) {
+          nodeSize = Math.round(sizeValue);
 
           if (nodeSize < minSize) {
             minSize = nodeSize;
@@ -163,7 +170,6 @@ export const ResponsiveSwarm = ({
             maxSize = nodeSize;
           }
         }
-        rawData.push(data);
         formattedData.push({
           id: "" + idx,
           index: idx,

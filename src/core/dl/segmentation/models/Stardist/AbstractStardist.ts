@@ -1,19 +1,17 @@
 import { LayersModel } from "@tensorflow/tfjs";
 
-import { CancelSource, type Token } from "core/dl/cancel";
-
 import { Segmenter } from "../AbstractSegmenter/AbstractSegmenter";
+import { segmentEach } from "../AbstractSegmenter/segmentEach";
 import { preprocessStardist } from "./preprocessStardist";
 import { predictStardist } from "./predictStardist";
 
 import type { GraphModel } from "@tensorflow/tfjs";
 
+import type { Token } from "core/dl/cancel";
+
 import type { LoadCB } from "utils/types";
 
-import type {
-  PredictedAnnotationObject,
-  SegmenterOptionValues,
-} from "../../types";
+import type { SegmenterOptionValues } from "../../types";
 import type { InferenceInput } from "../../../types";
 
 /*
@@ -73,41 +71,14 @@ export abstract class Stardist extends Segmenter {
 
     const infT = await inferenceDataset.toArray();
     loadCb(100, "1/2 Preprocessing images");
-    const annotations: Array<PredictedAnnotationObject[]> = [];
+
     // imTensor disposed in `predictStardist`
-    let failedImages = 0;
-    try {
-      for await (const [idx, imTensor] of infT.entries()) {
-        await CancelSource.throwIfSignaled(cancelToken);
-
-        loadCb(
-          Math.round((idx / infT.length) * 100),
-          `2/2 Segmenting image ${idx + 1} of ${infT.length}`,
-        );
-        try {
-          const annotObj = await predictStardist(
-            graphModel,
-            imTensor,
-            kindName,
-            inferenceDataDims![idx],
-          );
-          annotations.push(annotObj);
-        } catch (e) {
-          console.error(e);
-          failedImages++;
-        }
-      }
-    } catch (err) {
-      if ((err as Error).name === "TaskCancelledError")
-        return { cancelled: true, annotations };
-      else {
-        throw err as Error;
-      }
-    }
-    if (failedImages > 0)
-      loadCb(100, `2/2 Error segmenting ${failedImages} of ${infT.length}`);
-
-    return { annotations };
+    return segmentEach(
+      infT,
+      (imTensor, idx) =>
+        predictStardist(graphModel, imTensor, kindName, inferenceDataDims[idx]),
+      { cancelToken, loadCb, labelPrefix: "2/2 " },
+    );
   }
 
   public override dispose() {

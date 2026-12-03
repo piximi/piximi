@@ -160,8 +160,17 @@ export type ReaderResult =
       };
     };
 
+/** A file left out of an otherwise successful upload, and why. */
+export type FileLoadFailure = { fileName: string; message: string };
+
 export type FileUploadResult =
-  | { success: true; cancelled: false; data: FileResult[] }
+  | {
+      success: true;
+      cancelled: false;
+      data: FileResult[];
+      /** Present only when some files failed while others loaded. */
+      failures?: FileLoadFailure[];
+    }
   | { success: false; cancelled: true }
   | { success: false; cancelled: false; error: Error };
 
@@ -187,9 +196,21 @@ export type FileInterpretationResult = {
 export type TiffAnalysisResult = AnalyzeTiffOutput & {
   fileName: string;
 };
+/**
+ * A file that will load, but not as the user may expect. `technical` keeps
+ * the underlying error.
+ */
+export type FileLoadWarning = {
+  fileName: string;
+  message: string;
+  technical?: string;
+};
+
 export type TiffPrepResult = {
   configs: Map<string, TiffImportConfig>;
   buffers: Map<string, ArrayBuffer>;
+  /** TIFFs whose metadata couldn't be read, so they got a guessed layout. */
+  warnings: FileLoadWarning[];
 };
 // ============================================================
 // File Analysis Results

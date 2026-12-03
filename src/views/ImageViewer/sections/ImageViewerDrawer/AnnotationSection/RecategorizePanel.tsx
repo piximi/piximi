@@ -3,12 +3,12 @@ import { useMemo, useState } from "react";
 import { useDispatch } from "react-redux";
 
 import { Box, Button, Divider, MenuItem, Typography } from "@mui/material";
-import RadioButtonCheckedIcon from "@mui/icons-material/RadioButtonChecked";
-import RadioButtonUncheckedIcon from "@mui/icons-material/RadioButtonUnchecked";
 
 import { StyledSelect } from "components/inputs";
 
 import { dataSlice } from "store/data";
+
+import { ScopePicker } from "./ScopePicker";
 
 import type { SelectChangeEvent } from "@mui/material";
 
@@ -22,9 +22,9 @@ interface RecategorizePanelProps {
 }
 
 /**
- * The export scope + format picker, shared by the desktop selection footer's
- * popover and the mobile export panel so a format added in one place can't
- * drift out of sync with the other.
+ * The scope + target-category picker behind the selection footer's
+ * "Categorize" action: moves every annotation in the chosen scope to the
+ * chosen category.
  */
 export const RecategorizePanel = ({
   scopes,
@@ -46,7 +46,7 @@ export const RecategorizePanel = ({
     });
     return options;
   }, [groups]);
-  const handleCategorize = async () => {
+  const handleCategorize = () => {
     if (!selectedOption) return;
     const updates = [...scopeToAnnotations(scope)].map((id) => ({
       id,
@@ -54,7 +54,7 @@ export const RecategorizePanel = ({
     }));
     dispatch(dataSlice.actions.batchBubbleUpdateAnnotationCategory(updates));
   };
-  const handleFormatChange = (event: SelectChangeEvent<unknown>) => {
+  const handleCategoryChange = (event: SelectChangeEvent<unknown>) => {
     setSelectedOption(event.target.value as string);
   };
 
@@ -73,34 +73,7 @@ export const RecategorizePanel = ({
       >
         Categorize scope
       </Typography>
-      {scopes.map((s) => (
-        <MenuItem
-          key={s.id}
-          onClick={() => setScope(s.id)}
-          dense
-          sx={{ py: 0, minHeight: 24, minWidth: 150, borderRadius: 0 }}
-          disabled={s.count === 0}
-        >
-          {scope === s.id ? (
-            <RadioButtonCheckedIcon
-              color="primary"
-              sx={{ fontSize: 16, mr: 1 }}
-            />
-          ) : (
-            <RadioButtonUncheckedIcon
-              sx={{ fontSize: 16, mr: 1, color: "action.active" }}
-            />
-          )}
-          {s.label}
-          <Typography
-            component="span"
-            variant="caption"
-            sx={{ ml: "auto", color: "text.disabled" }}
-          >
-            ({s.count})
-          </Typography>
-        </MenuItem>
-      ))}
+      <ScopePicker scopes={scopes} value={scope} onChange={setScope} />
       <Divider sx={{ my: 0.75 }} />
       <Typography
         sx={{
@@ -113,14 +86,14 @@ export const RecategorizePanel = ({
           color: "text.secondary",
         }}
       >
-        Format
+        Category
       </Typography>
       <Box
         sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, px: 1.5, pb: 1 }}
       >
         <StyledSelect
           value={selectedOption}
-          onChange={handleFormatChange}
+          onChange={handleCategoryChange}
           fullWidth
           displayEmpty
         >
@@ -141,7 +114,7 @@ export const RecategorizePanel = ({
           size="small"
           onClick={() => {
             onCategorized();
-            void handleCategorize();
+            handleCategorize();
           }}
         >
           Categorize
