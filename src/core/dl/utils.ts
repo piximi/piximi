@@ -110,9 +110,15 @@ export function toTrainingInput(
       : [0, 0, item.shape.width, item.shape.height];
   let channelsRef: ExtendedChannel[];
   if (selectedChannels)
-    channelsRef = selectedChannels.map(
-      (sCh) => item.channelsRef.find((ch) => ch.channelMetaId === sCh)!,
-    );
+    channelsRef = selectedChannels.map((sCh) => {
+      const channel = item.channelsRef.find((ch) => ch.channelMetaId === sCh);
+      // Fail here, naming the channel, rather than ship `undefined` to a worker.
+      if (!channel)
+        throw new Error(
+          `Channel "${sCh}" is not available on item "${item.id}"`,
+        );
+      return channel;
+    });
   else channelsRef = item.channelsRef;
   return {
     id: item.id,

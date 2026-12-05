@@ -1,6 +1,6 @@
 import { createSelector } from "@reduxjs/toolkit";
 
-import { selectExtendedImages } from "store/data/selectors";
+import { selectFullExtendedImages } from "store/data/selectors";
 import { segmenterError } from "store/segmenter/segmenterReadiness";
 
 import type {
@@ -63,7 +63,7 @@ export const selectSegmenterOptions = createSelector(
 export const selectSegmentorError = createSelector(
   selectLoadedSegmenter,
   selectSegmenterChannels,
-  selectExtendedImages,
+  selectFullExtendedImages,
   (loadedModel, channelSelection, projectImages) =>
     segmenterError({
       policy: loadedModel?.channelPolicy,

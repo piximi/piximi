@@ -8,6 +8,7 @@ import {
   selectAnnotatedImageIds,
   selectExtendedAnnotationsByKindId,
   selectExtendedImages,
+  selectFullExtendedImages,
 } from "store/data/selectors";
 
 import { isFiltered } from "../utils";
@@ -33,6 +34,16 @@ export const selectSelectedImages = createSelector(
   (selectedIds, images) => {
     const selectedSet = new Set(selectedIds);
     return images.filter((images) => selectedSet.has(images.id));
+  },
+);
+
+/* Selected images with hidden channels kept in `channelsRef` (segmenter input). */
+export const selectSelectedFullImages = createSelector(
+  selectSelectedImageIds,
+  selectFullExtendedImages,
+  (selectedIds, images) => {
+    const selectedSet = new Set(selectedIds);
+    return images.filter((image) => selectedSet.has(image.id));
   },
 );
 
