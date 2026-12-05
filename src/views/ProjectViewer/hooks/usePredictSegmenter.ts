@@ -16,7 +16,7 @@ import {
   selectAllKinds,
   selectAnnotationEntities,
   selectAnnotationVolumeEntities,
-  selectExtendedImages,
+  selectFullExtendedImages,
 } from "store/data/selectors";
 
 import { createCachedDecoder, isDuplicate } from "utils/iouUtils";
@@ -25,7 +25,7 @@ import { AlertType } from "utils/enums";
 import { useMeasurementsApi } from "utils/measurements/hooks/useMeasurementsApi";
 import { pluralize } from "utils/stringUtils";
 
-import { selectSelectedImages } from "@ProjectViewer/state/reselectors";
+import { selectSelectedFullImages } from "@ProjectViewer/state/reselectors";
 
 import { useSegmenter } from "./useSegmenter";
 
@@ -49,8 +49,8 @@ import type { AlertState, LoadCB } from "utils/types";
 export const usePredictSegmenter = () => {
   const dispatch = useDispatch();
   const store = useStore<RootState>();
-  const allImages = useSelector(selectExtendedImages);
-  const selectedImages = useSelector(selectSelectedImages);
+  const allImages = useSelector(selectFullExtendedImages);
+  const selectedImages = useSelector(selectSelectedFullImages);
   const kinds = useSelector(selectAllKinds);
 
   const {

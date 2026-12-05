@@ -128,12 +128,20 @@ export const selectImagesByCategoryId = createSelector(
 
 // -- Extended --
 
+/*
+ * By default hidden channels are left out of `channelsRef` on purpose: views
+ * and the classifier treat visibility as "the channels in use". Consumers with
+ * their own explicit channel selection (the segmenter's picker) pass
+ * `includeHidden` so visibility, a display setting, cannot silently override
+ * that selection.
+ */
 const buildExtendedImage = (
   image: ImageObject | undefined,
   planeDict: PlaneEntities,
   chMetaDict: ChannelMetaEntities,
   chs: Channel[],
   catDict: CategoryEntities,
+  { includeHidden = false }: { includeHidden?: boolean } = {},
 ): ExtendedImageObject | null => {
   if (!image) return null;
   const plane = planeDict[image.activePlaneId];
@@ -142,7 +150,8 @@ const buildExtendedImage = (
   if (!category) return null;
   const channels = chs.reduce<ExtendedChannel[]>((acc, ch) => {
     const meta = chMetaDict[ch.channelMetaId];
-    if (ch.planeId !== plane.id || !meta || !meta.visible) return acc;
+    if (ch.planeId !== plane.id || !meta) return acc;
+    if (!meta.visible && !includeHidden) return acc;
     acc.push({
       ...ch,
       name: meta.name,
@@ -245,6 +254,31 @@ export const selectExtendedImages = createSelector(
         chMetaDict,
         chs,
         catDict,
+      );
+      if (ext) extIms.push(ext);
+    });
+    return extIms;
+  },
+);
+/* Like `selectExtendedImages`, but `channelsRef` keeps hidden channels too. */
+export const selectFullExtendedImages = createSelector(
+  [
+    planeSelectors.selectEntities,
+    channelMetaSelectors.selectEntities,
+    channelSelectors.selectAll,
+    categorySelectors.selectEntities,
+    imageSelectors.selectAll,
+  ],
+  (planeDict, chMetaDict, chs, catDict, images): ExtendedImageObject[] => {
+    const extIms: ExtendedImageObject[] = [];
+    images.forEach((image) => {
+      const ext = buildExtendedImage(
+        image,
+        planeDict,
+        chMetaDict,
+        chs,
+        catDict,
+        { includeHidden: true },
       );
       if (ext) extIms.push(ext);
     });

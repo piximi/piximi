@@ -18,6 +18,8 @@ import {
   selectActivePlane,
   selectActiveChannels,
   selectRepresentativeImages,
+  selectExtendedImages,
+  selectFullExtendedImages,
 } from "./selectors";
 import { dataSlice } from "./dataSlice";
 
@@ -441,5 +443,78 @@ describe("selectRepresentativeImages", () => {
     const result = selectRepresentativeImages(state);
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe("ti1");
+  });
+});
+
+describe("selectFullExtendedImages", () => {
+  const makeMeta = (id: string, visible: boolean): ChannelMeta => ({
+    id,
+    name: id,
+    bitDepth: 8,
+    colorMap: [255, 255, 255],
+    visible,
+    minValue: 0,
+    maxValue: 255,
+    rampMin: 0,
+    rampMax: 255,
+    rampMinLimit: 0,
+    rampMaxLimit: 255,
+  });
+  const makeChannel = (id: string, metaId: string): Channel => ({
+    id,
+    planeId: "img1-plane",
+    channelMetaId: metaId,
+    name: metaId,
+    dtype: DTYPES.UINT8,
+    storageReference: {
+      storageId: `${id}-sid`,
+      storeName: STORES.CHANNEL_DATA,
+      width: 10,
+      height: 10,
+      dtype: DTYPES.UINT8,
+      byteSize: 100,
+    },
+    bitDepth: 8,
+    width: 10,
+    height: 10,
+    maxValue: 255,
+    minValue: 0,
+  });
+
+  function stateWithMetas(metas: ChannelMeta[]): RootState {
+    const data = dataSlice.reducer(
+      dataSlice.reducer(undefined, { type: "" }),
+      dataSlice.actions.addImageSeries({
+        imageSeries: [{ ...makeSeries("s1"), activeImageId: "img1" }],
+        images: [makeImage("img1", "s1", UNKNOWN_IMAGE_CATEGORY_ID)],
+        planes: [{ id: "img1-plane", imageId: "img1", zIndex: 0 }],
+        channels: metas.map((meta) => makeChannel(`${meta.id}-ch`, meta.id)),
+        channelMetas: metas,
+      }),
+    );
+    return { data } as unknown as RootState;
+  }
+
+  it("keeps hidden channels that selectExtendedImages drops", () => {
+    const state = stateWithMetas([
+      makeMeta("visible", true),
+      makeMeta("hidden", false),
+    ]);
+
+    const metaIds = (images: { channelsRef: Channel[] }[]) =>
+      images[0].channelsRef.map((ch) => ch.channelMetaId);
+
+    expect(metaIds(selectExtendedImages(state))).toEqual(["visible"]);
+    expect(metaIds(selectFullExtendedImages(state))).toEqual([
+      "visible",
+      "hidden",
+    ]);
+  });
+
+  it("keeps an image whose channels are all hidden", () => {
+    const state = stateWithMetas([makeMeta("hidden", false)]);
+
+    expect(selectExtendedImages(state)).toHaveLength(0);
+    expect(selectFullExtendedImages(state)).toHaveLength(1);
   });
 });
