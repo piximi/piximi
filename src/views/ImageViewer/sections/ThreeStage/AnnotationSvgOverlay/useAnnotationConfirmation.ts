@@ -8,6 +8,7 @@ import { generateUUID, representsUnknown } from "core/entities";
 import { Partition } from "core/dl/enums";
 
 import { dataSlice } from "store/data";
+import { selectActiveChannels } from "store/data/selectors";
 import { selectSoundEnabled } from "store/applicationSettings/selectors";
 
 import { computeObjectFeatures } from "utils/measurements/computeObjectFeatures";
@@ -31,11 +32,21 @@ import { annotatorSlice } from "@ImageViewer/state/annotator";
 
 import type { AnnotationObject, AnnotationVolume } from "core/entities";
 
+import type { RootState } from "store/rootReducer";
+
 import type { AnnotationTool } from "@ImageViewer/core/annotation-tools";
 
 export const useAnnotationConfirmation = (annotationTool: AnnotationTool) => {
   const dispatch = useDispatch();
   const activeImage = useSelector(selectActiveViewerImage);
+  /*
+   * Every channel on the active plane, hidden ones included. `activeImage`'s
+   * own `channelsRef` drops hidden channels (it drives rendering), but
+   * intensity measurements should not depend on what is currently displayed.
+   */
+  const measuredChannels = useSelector((state: RootState) =>
+    selectActiveChannels(state, activeImage?.id ?? ""),
+  );
   const selectedCategory = useSelector(selectSelectedCategory);
   const workingAnnotation = useSelector(selectWorkingAnnotationEntity);
   const pendingOperation = useSelector(selectPendingOperation);
@@ -76,7 +87,7 @@ export const useAnnotationConfirmation = (annotationTool: AnnotationTool) => {
       objs.map((o) => ({ ...o, features: undefined })),
     );
     const intensities = await computeObjectIntensityMeasurements([
-      { channelRefs: activeImage.channelsRef, objs },
+      { channelRefs: measuredChannels, objs },
     ]);
 
     for (const [id, region] of entries) {
@@ -109,6 +120,7 @@ export const useAnnotationConfirmation = (annotationTool: AnnotationTool) => {
     soundEnabled,
     playCreate,
     activeImage,
+    measuredChannels,
   ]);
 
   const confirmAnnotation = useCallback(async () => {
@@ -137,7 +149,7 @@ export const useAnnotationConfirmation = (annotationTool: AnnotationTool) => {
     ]);
     const channelMeasurements = await computeObjectIntensityMeasurements([
       {
-        channelRefs: activeImage!.channelsRef,
+        channelRefs: measuredChannels,
         objs: [
           {
             ...annotation,
@@ -157,6 +169,7 @@ export const useAnnotationConfirmation = (annotationTool: AnnotationTool) => {
     clearAnnotation();
   }, [
     activeImage,
+    measuredChannels,
     workingAnnotation,
     selectedCategory,
     soundEnabled,
