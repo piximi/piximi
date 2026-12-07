@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useLayoutEffect, useRef, type Ref } from "react";
 
 import { FixedSizeGrid as Grid } from "react-window";
 
@@ -9,7 +9,7 @@ import { GRID_GAP } from "utils/constants";
 import type { GridCellData } from "./gridUtils";
 
 type VirtualGridProps<T> = {
-  gridRef: RefObject<HTMLDivElement | null>;
+  gridRef: Ref<HTMLDivElement>;
   gridWidth: number;
   gridHeight: number;
   columnWidth: number;

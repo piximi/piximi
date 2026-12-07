@@ -36,8 +36,7 @@ export const AnnotationGrid = ({ kindState }: { kindState: KindState }) => {
   const onlySelectedImages = useSelector(selectFilterSelectedImages);
   const selectedImageIds = useSelector(selectSelectedImageIds);
   const sortFunction = useAnnotationSort(kindState.sortType);
-
-  const visibleAnns = useMemo(
+  const sortedVisibleAnnotations = useMemo(
     () => [...visibleAnnotations].sort(sortFunction),
     [visibleAnnotations, sortFunction],
   );
@@ -54,7 +53,7 @@ export const AnnotationGrid = ({ kindState }: { kindState: KindState }) => {
     rowHeight,
     numColumns,
     numRows,
-  } = useGridLayout(visibleAnns.length);
+  } = useGridLayout(sortedVisibleAnnotations.length);
 
   const windowCount = useMemo(() => {
     if (!rowHeight || !columnWidth) return 0;
@@ -62,7 +61,7 @@ export const AnnotationGrid = ({ kindState }: { kindState: KindState }) => {
       Math.round(gridHeight / rowHeight) * Math.round(gridWidth / columnWidth)
     );
   }, [gridHeight, rowHeight, gridWidth, columnWidth]);
-  usePreloadSrcs(visibleAnns, windowCount);
+  usePreloadSrcs(sortedVisibleAnnotations, windowCount);
 
   const handleSelectAnnotation = useCallback(
     (id: string, selected: boolean) => {
@@ -119,7 +118,7 @@ export const AnnotationGrid = ({ kindState }: { kindState: KindState }) => {
       numColumns={numColumns}
       numRows={numRows}
       itemData={createItemData(
-        visibleAnns,
+        sortedVisibleAnnotations,
         handleSelectAnnotation,
         kindState.selectedIds,
         numColumns,
