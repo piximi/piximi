@@ -62,14 +62,17 @@ const annotationVolumeSelectors = annotationVolumeAdapter.getSelectors(
 
 export const selectImageEntities = imageSelectors.selectEntities;
 export const selectAllImages = imageSelectors.selectAll;
+export const selectImageCount = imageSelectors.selectTotal;
 
 export const selectKindIds = kindSelectors.selectIds;
 export const selectKindEntities = kindSelectors.selectEntities;
 export const selectAllKinds = kindSelectors.selectAll;
+export const selectKindCount = kindSelectors.selectTotal;
 
 export const selectCategoryEntities = categorySelectors.selectEntities;
 export const selectAllCategories = categorySelectors.selectAll;
 export const selectCategoryById = categorySelectors.selectById;
+export const selectCategoryCount = categorySelectors.selectTotal;
 
 export const selectChannelMetaEntities = channelMetaSelectors.selectEntities;
 export const selectAllChannelMetas = channelMetaSelectors.selectAll;
@@ -80,6 +83,8 @@ export const selectTotalAnnotations = annotationSelectors.selectTotal;
 
 export const selectAnnotationVolumeEntities =
   annotationVolumeSelectors.selectEntities;
+export const selectAnnotationVolumeCount =
+  annotationVolumeSelectors.selectTotal;
 
 /*
  * ───────────────────────────────────────────────────────────────────────

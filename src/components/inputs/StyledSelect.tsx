@@ -8,6 +8,7 @@ export type StyledSelectProps = SelectProps &
   Partial<Pick<CSSProperties, "fontSize">>;
 export const StyledSelect = (props: StyledSelectProps) => {
   const theme = useTheme();
+
   return (
     <Select
       SelectDisplayProps={{
@@ -46,11 +47,12 @@ export const StyledSelect = (props: StyledSelectProps) => {
           },
         },
       }}
-      sx={(theme) => ({
+      {...props}
+      sx={{
         fontSize: props.fontSize ?? theme.typography.body2.fontSize,
         minHeight: "1rem",
-      })}
-      {...props}
+        ...props.sx,
+      }}
     >
       {props.children}
     </Select>

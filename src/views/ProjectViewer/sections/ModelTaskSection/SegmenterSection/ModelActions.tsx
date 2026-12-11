@@ -11,8 +11,8 @@ import { HelpItem } from "help/HelpContent";
 import { HotkeyContext } from "utils/enums";
 
 import { usePredictSegmenter, useSegmenter } from "@ProjectViewer/hooks";
+import { SectionHeader } from "@ProjectViewer/components";
 
-import { SectionHeader } from "./SectionHeader";
 import { LoadSegmentationModelDialog } from "./LoadSegmentationModelDialog";
 
 export const ModelActions = () => {

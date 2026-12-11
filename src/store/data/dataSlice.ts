@@ -50,7 +50,7 @@ export const annotationVolumeAdapter = createEntityAdapter<AnnotationVolume>();
 
 const getInitialExperiment = (): Experiment => ({
   id: generateUUID(),
-  name: "New Project",
+  name: "Untitled Project",
 });
 
 function batchBubbleDeleteAnnotation(
@@ -987,6 +987,7 @@ export const dataSlice = createSlice({
         changes: Partial<
           Pick<
             ChannelMeta,
+            | "name"
             | "visible"
             | "colorMap"
             | "rampMin"

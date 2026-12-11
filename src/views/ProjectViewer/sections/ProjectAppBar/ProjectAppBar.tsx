@@ -6,7 +6,6 @@ import { Logo } from "components/ui";
 
 import { DIMENSIONS } from "utils/constants";
 
-import { ExperimentNameTextField } from "./ExperimentNameTextField";
 import { ImageViewerButton, MeasurementsButton } from "../../components";
 
 export const ProjectAppBar = () => {
@@ -38,8 +37,6 @@ export const ProjectAppBar = () => {
       >
         <Logo width={175} height={DIMENSIONS.toolDrawerWidth - 8} />
       </Box>
-
-      <ExperimentNameTextField />
 
       <Box sx={{ flexGrow: 1 }} />
 

@@ -1,9 +1,9 @@
 import { Box } from "@mui/material";
 
 import { useSegmenter } from "@ProjectViewer/hooks";
+import { SectionHeader } from "@ProjectViewer/components";
 
 import { SegmenterOptionsPanel, ChannelMapping } from "./settings";
-import { SectionHeader } from "./SectionHeader";
 import { ModelOutput } from "./settings/ModelOutput";
 
 export const SegmenterOptions = () => {

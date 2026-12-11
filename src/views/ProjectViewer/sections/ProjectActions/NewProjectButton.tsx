@@ -25,6 +25,7 @@ export const NewProjectButton = () => {
 
   return (
     <TooltipTextButton
+      sx={{ font: "caption" }}
       dataHelp={HelpItem.StartNewProject}
       startIcon={<AddIcon />}
       label="New"

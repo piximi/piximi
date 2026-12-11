@@ -29,7 +29,7 @@ export const ProjectDrawer = () => {
           typographyVariant="caption"
           textTransform="uppercase"
         >
-          File I/O
+          Project
         </DividerHeader>
         <ProjectActions />
         <DividerHeader

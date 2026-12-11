@@ -42,11 +42,11 @@ export const TooltipTextButton = ({
           size="small"
           onClick={onClick}
           {...props}
-          sx={{ ...props.sx, px: 1, pr: endIcon ? 0.5 : 1 }}
+          sx={{ px: 1, pr: endIcon ? 0.5 : 1, ...props.sx }}
         >
           {startIcon &&
             cloneElement(startIcon, {
-              sx: { fontSize: ICON_SIZE, mr: 0.5 },
+              sx: { fontSize: ICON_SIZE, mr: 0.5, pl: 0 },
             })}
           {t(label)}
           {endIcon &&

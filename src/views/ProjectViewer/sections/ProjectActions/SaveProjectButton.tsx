@@ -19,6 +19,7 @@ export const SaveProjectButton = () => {
   return (
     <>
       <TooltipTextButton
+        sx={{ font: "caption" }}
         dataHelp={HelpItem.SaveProject}
         startIcon={<DownloadIcon />}
         label="Save"
