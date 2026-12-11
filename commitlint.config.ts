@@ -1,4 +1,11 @@
-const WORK_TYPES = ["types", "state", "hook", "component", "test"] as const;
+const WORK_TYPES = [
+  "types",
+  "state",
+  "hook",
+  "component",
+  "test",
+  "wip",
+] as const;
 
 export default {
   extends: ["@commitlint/config-conventional"],
